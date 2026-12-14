@@ -82,11 +82,11 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 #modal.on{display:flex}
 #modal>div{background:var(--card);border-radius:16px;padding:18px;max-width:900px;width:100%;max-height:92vh;overflow:auto}
-#modal img{width:100%;border:1px solid var(--line);display:block;margin:10px 0}
+#modal img{width:100%;border:1px solid var(--line);display:block;margin:10px 0 16px}
 #modal p{margin:0;font-size:19px}
 #mClose{background:transparent;border-color:var(--line);color:var(--ink);width:100%;font-size:20px;font-weight:700}
-#mSave{background:var(--blue);color:#fff;width:100%;font-size:22px;font-weight:900;min-height:64px;margin:10px 0}
-#mShare{background:var(--kakao);color:#191919;width:100%;font-size:22px;font-weight:900;min-height:64px;margin-bottom:10px}
+#mSave{background:var(--blue);color:#fff;width:100%;font-size:22px;font-weight:900;min-height:64px;margin:0 0 10px}
+#mShare{background:var(--kakao);color:#191919;width:100%;font-size:22px;font-weight:900;min-height:64px;margin:0 0 10px}
 #kakao{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:20px;z-index:11}
 #kakao.on{display:flex}
 #kakao>div{background:var(--card);border-radius:20px;padding:26px 22px 20px;max-width:440px;width:100%;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35)}
@@ -216,9 +216,8 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mT"><div>
   <p id="mT"><b>그림이 만들어졌어요.</b></p>
   <img id="mImg" alt="완성된 세금계산서 그림">
-  <p id="mMsg" class="hint">버튼이 안 되면 위 그림을 손가락으로 <b>길게 눌러 “이미지 저장”</b>을 고르세요.</p>
-  <button id="mSave" type="button" style="display:none">휴대폰에 저장하기</button>
   <button id="mShare" type="button" style="display:none">카카오톡으로 바로 보내기</button>
+  <button id="mSave" type="button" style="display:none">휴대폰에 저장하기</button>
   <button id="mClose" type="button">닫기</button>
 </div></div>
 <div id="toast" role="status"></div>
@@ -461,10 +460,9 @@ async function deliver(blob, ext, dataUrl){
   // 휴대폰: 버튼으로 고르게 함 (버튼을 누를 때 저장·공유가 가장 확실하게 됨)
   $('mT').innerHTML = ext === 'pdf' ? '<b>PDF가 만들어졌어요.</b>' : '<b>그림이 만들어졌어요.</b>';
   $('mImg').src = dataUrl || ''; $('mImg').style.display = dataUrl ? '' : 'none';
-  $('mMsg').style.display = dataUrl ? '' : 'none';
   $('mSave').style.display = top ? '' : 'none';
   $('mShare').style.display = canShare ? '' : 'none';
-  $('modal').classList.add('on'); (top ? $('mSave') : $('mClose')).focus();
+  $('modal').classList.add('on'); (canShare ? $('mShare') : top ? $('mSave') : $('mClose')).focus();
 }
 let cur = null;
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
