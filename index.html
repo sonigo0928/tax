@@ -31,6 +31,14 @@ details summary{cursor:pointer;font-size:20px;font-weight:700;min-height:44px;di
 section.voice{background:light-dark(#fff9d9,#2f2a17);border-color:light-dark(#e6c75a,#7a6930)}
 .voice h2 svg{width:30px;height:30px;flex:none;color:var(--blue2)}
 .voice p{margin:0 0 8px}.voice ul{margin:0 0 8px;padding-left:22px}.voice li{margin:4px 0}
+.fw{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px}
+.mic{min-height:50px;padding:0;background:var(--blue);color:#fff;display:grid;place-items:center}
+.mic svg{width:24px;height:24px}
+.mic.on{background:#d62828;animation:pl 1s infinite}
+@keyframes pl{50%{opacity:.6}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
+.nomic .mic,.nomic .has-mic,.no-mic{display:none}.nomic .no-mic{display:block}
+.nomic .fw{grid-template-columns:minmax(0,1fr)}
 .item{border:2px solid light-dark(#9fb3ea,#3d5299);background:light-dark(#e8eeff,#1c2747);border-radius:12px;padding:12px;margin-bottom:12px}
 .item:nth-child(even){background:light-dark(#fff6d6,#3a3320);border-color:light-dark(#e6c75a,#7a6930)}
 .item .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--blue2)}
@@ -96,13 +104,17 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 <div>
   <section class="box voice">
     <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>말로 입력하기</h2>
-    <p>입력할 칸을 누르면 아래에 키보드가 올라와요. 키보드의 <b>마이크 버튼</b>을 누르고 천천히 말하면 글자가 들어가요.</p>
-    <ul>
-      <li><b>갤럭시:</b> 키보드 위쪽 줄이나 왼쪽 아래의 마이크 버튼</li>
-      <li><b>아이폰:</b> 키보드 오른쪽 아래(스페이스 옆)의 마이크 버튼</li>
-      <li>규격은 “십오 톤”이라고 말해도 <b>15t</b>로 바뀌어요.</li>
-    </ul>
-    <p class="hint">금액·수량 칸은 숫자 키패드가 나와서 마이크가 없을 수 있어요. 숫자는 직접 누르는 게 가장 정확해요.</p>
+    <div class="has-mic">
+      <p>칸 오른쪽의 <b>파란 마이크 버튼</b>을 누르고 천천히 말하세요. 말한 내용이 그 칸에 들어가요.</p>
+      <ul>
+        <li>처음 한 번은 “마이크 사용을 허용할까요?”가 나와요. <b>허용</b>을 누르세요.</li>
+        <li>숫자는 “삼천오백 원”, “다섯 개”처럼 말해도 돼요.</li>
+        <li>규격은 “십오 톤”이라고 말하면 <b>15t</b>로 바뀌어요.</li>
+      </ul>
+    </div>
+    <div class="no-mic">
+      <p>이 화면에서는 마이크 버튼을 쓸 수 없어요. 키보드의 <b>마이크 버튼</b>을 누르고 말하거나, 위쪽 안내대로 <b>인터넷 앱(크롬·사파리)</b>으로 열어 주세요.</p>
+    </div>
   </section>
 
   <section class="box">
@@ -223,8 +235,17 @@ function koNum(t){
   if (dp) total = Number(total + '.' + [...dp].map(c => c in KD ? KD[c] : c).join(''));
   return total;
 }
+const NU = {하나:1,한:1,둘:2,두:2,셋:3,세:3,석:3,넷:4,네:4,넉:4,다섯:5,여섯:6,일곱:7,여덟:8,아홉:9};
+const NT = {열:10,스물:20,스무:20,서른:30,마흔:40,쉰:50,예순:60,일흔:70,여든:80,아흔:90};
+function natNum(s){ // "다섯 개", "열두 개" 같은 말
+  const t = s.replace(/[\s]|개|대|장|명|톤|원|짜리/g, '');
+  const m = t.match(/^(열|스물|스무|서른|마흔|쉰|예순|일흔|여든|아흔)?(하나|한|둘|두|셋|세|석|넷|네|넉|다섯|여섯|일곱|여덟|아홉)?$/);
+  if (!m || (!m[1] && !m[2])) return null;
+  return (NT[m[1]] || 0) + (NU[m[2]] || 0);
+}
 const num = s => {
   s = String(s ?? '');
+  const nn = natNum(s); if (nn !== null) return nn;
   if (/[일이삼사오육칠팔구십백천만억]/.test(s)) return Math.round(koNum(s.replace(/[^0-9.영공일이삼사오육륙칠팔구십백천만억점]/g, ''))) || 0;
   return Number(s.replace(/[^0-9]/g, '')) || 0;
 };
@@ -254,8 +275,10 @@ if (!st.date) st.date = today();
 
 const fmtBiz = v => { const d = String(v).replace(/\D/g,'').slice(0,10); return d.length>5 ? d.slice(0,3)+'-'+d.slice(3,5)+'-'+d.slice(5) : d.length>3 ? d.slice(0,3)+'-'+d.slice(3) : d; };
 
+const micBtn = (id, l) => `<button type="button" class="mic" data-for="${id}" aria-label="${l} 말로 입력"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></button>`;
+const fw = (id, l, input) => `<div class="fw">${input}${micBtn(id, l)}</div>`;
 function fieldsHTML(pre, obj){
-  return FIELDS.map(([k,l,ph,im]) => `<label for="${pre}_${k}">${l}</label><input id="${pre}_${k}" data-k="${k}" placeholder="${ph}" ${im?'inputmode="numeric"':''} value="${esc(obj[k])}" autocomplete="off">`).join('');
+  return FIELDS.map(([k,l,ph,im]) => `<label for="${pre}_${k}">${l}</label>` + fw(`${pre}_${k}`, l, `<input id="${pre}_${k}" data-k="${k}" placeholder="${ph}" ${im?'inputmode="numeric"':''} value="${esc(obj[k])}" autocomplete="off">`)).join('');
 }
 $('myF').innerHTML = fieldsHTML('me', me);
 $('toF').innerHTML = fieldsHTML('to', st.to);
@@ -283,14 +306,14 @@ function drawItems(){
   $('items').innerHTML = st.items.map((it,i) => `
     <div class="item" data-i="${i}">
       <div class="top"><span>품목 ${i+1}</span>${st.items.length>1?`<button type="button" class="del" data-del="${i}">지우기</button>`:''}</div>
-      <label for="it${i}_name">품목 이름</label><input id="it${i}_name" data-f="name" value="${esc(it.name)}" placeholder="예) 각목">
+      <label for="it${i}_name">품목 이름</label>${fw(`it${i}_name`, '품목 이름', `<input id="it${i}_name" data-f="name" value="${esc(it.name)}" placeholder="예) 각목">`)}
       <div class="two">
-        <div><label for="it${i}_spec">규격</label><input id="it${i}_spec" data-f="spec" value="${esc(it.spec)}" placeholder="예) 15t, 1.5t"></div>
-        <div><label for="it${i}_qty">수량</label><input id="it${i}_qty" data-f="qty" inputmode="numeric" value="${won(num(it.qty))}" placeholder="0"></div>
+        <div><label for="it${i}_spec">규격</label>${fw(`it${i}_spec`, '규격', `<input id="it${i}_spec" data-f="spec" value="${esc(it.spec)}" placeholder="예) 15t, 1.5t">`)}</div>
+        <div><label for="it${i}_qty">수량</label>${fw(`it${i}_qty`, '수량', `<input id="it${i}_qty" data-f="qty" inputmode="numeric" value="${won(num(it.qty))}" placeholder="0">`)}</div>
       </div>
-      <label for="it${i}_price">단가 (1개 가격, 원)</label><input id="it${i}_price" data-f="price" inputmode="numeric" value="${won(num(it.price))}" placeholder="0">
+      <label for="it${i}_price">단가 (1개 가격, 원)</label>${fw(`it${i}_price`, '단가', `<input id="it${i}_price" data-f="price" inputmode="numeric" value="${won(num(it.price))}" placeholder="0">`)}
       <div class="two">
-        <div><label for="it${i}_supply">공급가액 (원)</label><input id="it${i}_supply" data-f="supply" inputmode="numeric" value="${won(num(it.supply))}" placeholder="자동 계산"></div>
+        <div><label for="it${i}_supply">공급가액 (원)</label>${fw(`it${i}_supply`, '공급가액', `<input id="it${i}_supply" data-f="supply" inputmode="numeric" value="${won(num(it.supply))}" placeholder="자동 계산">`)}</div>
         <div><label for="it${i}_tax">세액 (자동)</label><input id="it${i}_tax" readonly tabindex="-1" value="${won(num(it.tax))}"></div>
       </div>
     </div>`).join('');
@@ -485,6 +508,33 @@ if (/KAKAOTALK/i.test(navigator.userAgent)){
   $('kakao').classList.add('on');
   $('kOpen').href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
 }
+// ===== 마이크 (말로 입력) =====
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SR) document.documentElement.classList.add('nomic');
+let rec = null, recBtn = null;
+function stopRec(){ if (rec){ try{ rec.abort(); }catch(e){} } rec = null; if (recBtn) recBtn.classList.remove('on'); recBtn = null; }
+document.addEventListener('click', e => {
+  const b = e.target.closest('.mic'); if (!b || !SR) return;
+  if (recBtn === b){ stopRec(); return; }
+  stopRec();
+  const inp = $(b.dataset.for); if (!inp) return;
+  const r = new SR(); r.lang = 'ko-KR'; r.interimResults = false; r.maxAlternatives = 1;
+  rec = r; recBtn = b; b.classList.add('on'); toast('듣고 있어요. 말씀하세요.');
+  r.onresult = ev => {
+    let t = ev.results[0][0].transcript.trim();
+    if (inp.inputMode === 'numeric' && inp.id.indexOf('_no') < 0) t = String(num(t) || '');
+    if (inp.id.endsWith('_no')) t = t.replace(/\D/g, '');
+    inp.value = t; inp.dispatchEvent(new Event('input', {bubbles:true}));
+    toast(t ? '“' + inp.value + '” 넣었어요' : '숫자를 못 알아들었어요. 다시 눌러 주세요');
+  };
+  r.onerror = ev => {
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('마이크 사용을 허용해 주세요. 주소창 왼쪽 아이콘 → 권한 → 마이크');
+    else if (ev.error !== 'aborted') toast('잘 못 들었어요. 마이크 버튼을 다시 눌러 주세요');
+  };
+  r.onend = () => { if (rec === r){ b.classList.remove('on'); rec = null; recBtn = null; } };
+  try{ r.start(); }catch(x){ stopRec(); toast('마이크를 켤 수 없어요'); }
+});
+
 st.items.forEach(calc);
 drawItems(); render();
 }
