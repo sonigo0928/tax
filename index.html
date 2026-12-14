@@ -6,48 +6,56 @@
 <title>세금계산서 작성</title>
 <meta name="claude:search" content="세금계산서(공급받는자 보관용)를 쉽게 작성하는 화면입니다. 받는 회사 정보와 품목, 수량, 단가를 큰 칸에 입력하면 세액과 합계, 금액 자릿수 칸이 자동으로 채워집니다. 완성된 계산서를 PDF나 그림 파일로 저장해 카카오톡 등으로 보낼 수 있습니다. 종이 세금계산서 양식과 같은 파란 선 모양입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-gov-dynamic-subset.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef1f7,#11151f);--card:light-dark(#fff,#1b2130);--ink:light-dark(#141a26,#eef1f7);--mute:light-dark(#545e70,#a9b2c3);--line:light-dark(#c9d0dd,#364056);--blue:#1d3fae;--blue2:light-dark(#1d3fae,#7f9cff);--kakao:#fee500}
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f6,#131416);--card:light-dark(#fff,#1e2124);--ink:light-dark(#1e2124,#f4f5f6);--mute:light-dark(#464c53,#b1b8be);--line:light-dark(#cdd1d5,#464c53);--field:light-dark(#b1b8be,#58616a);--blue:#256ef4;--blueH:#0b50d0;--blue2:light-dark(#0b50d0,#7aa7f8);--b5:light-dark(#ecf2fe,#0f2a5c);--b20:light-dark(#b1cefb,#2b4f96);--kakao:#fee500}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
-header{background:var(--blue);color:#fff;padding:18px 20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Pretendard GOV","Pretendard",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+header{background:var(--blueH);color:#fff;padding:18px 20px}
 header div{max-width:1400px;margin:auto}
-header h1{margin:0;font-size:32px;line-height:1.1;font-weight:900}
-header p{margin:6px 0 0;font-size:17px;opacity:.9}
+header h1{margin:0;font-size:32px;line-height:1.1;font-weight:700}
+header p{margin:6px 0 0;font-size:17px}
 main{max-width:1400px;margin:auto;padding:20px 16px 60px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}}
-section.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+section.box{background:var(--card);border:1px solid light-dark(#e6e8ea,#2c3036);border-radius:12px;padding:18px;margin-bottom:16px}
 h2{margin:0 0 12px;font-size:22px;line-height:1.2;display:flex;gap:10px;align-items:center}
-h2 b{background:var(--blue2);color:var(--card);border-radius:50%;width:32px;height:32px;display:inline-grid;place-items:center;font-size:18px;flex:none}
+h2 b{background:var(--blue);color:#fff;border-radius:50%;width:32px;height:32px;display:inline-grid;place-items:center;font-size:18px;flex:none}
 label{display:block;font-weight:500;margin:10px 0 4px}
-input,select{width:100%;font:inherit;font-size:19px;padding:10px 12px;min-height:50px;border:2px solid var(--line);border-radius:10px;background:light-dark(#fff,#10141d);color:var(--ink)}
-input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:3px solid #f5a300;outline-offset:2px}
-input[readonly]{background:light-dark(#eef1f7,#232a3a);border-style:dashed}
+input,select{width:100%;font:inherit;font-size:19px;padding:10px 12px;min-height:50px;border:1px solid var(--field);border-radius:8px;background:light-dark(#fff,#131416);color:var(--ink)}
+input:hover,select:hover{border-color:var(--blue)}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:3px solid #0b50d0;outline-offset:2px}
+input[readonly]{background:light-dark(#f4f5f6,#2c3036);border-color:light-dark(#e6e8ea,#464c53)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .hint{color:var(--mute);font-size:16px;margin:6px 0 0}
-details summary{cursor:pointer;font-size:20px;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
-section.voice{background:light-dark(#fff9d9,#2f2a17);border-color:light-dark(#e6c75a,#7a6930)}
+details summary{cursor:pointer;font-size:20px;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.tg{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:4px;font-size:16px;font-weight:700;color:var(--blue2);background:var(--b5);border:1px solid var(--blue);border-radius:8px;padding:6px 10px;min-height:40px}
+.tg svg{width:18px;height:18px;transition:transform .2s}
+details[open] .tg svg{transform:rotate(180deg)}
+.tg::before{content:'펼치기'}details[open] .tg::before{content:'접기'}
+section.voice{background:var(--b5);border-color:var(--b20)}
 .voice h2 svg{width:30px;height:30px;flex:none;color:var(--blue2)}
 .voice p{margin:0 0 8px}.voice ul{margin:0 0 8px;padding-left:22px}.voice li{margin:4px 0}
 .fw{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px}
-.mic{min-height:50px;padding:0;background:var(--blue);color:#fff;display:grid;place-items:center}
+.mic{min-height:50px;padding:0;background:var(--b5);border:1px solid var(--blue);color:var(--blue2);display:grid;place-items:center}
 .mic svg{width:24px;height:24px}
-.mic.on{background:#d62828;animation:pl 1s infinite}
+.mic.on{background:#d62828;border-color:#d62828;color:#fff;animation:pl 1s infinite}
 @keyframes pl{50%{opacity:.6}}
 @media(prefers-reduced-motion:reduce){.mic.on{animation:none}}
 .nomic .mic,.nomic .has-mic,.no-mic{display:none}.nomic .no-mic{display:block}
 .nomic .fw{grid-template-columns:minmax(0,1fr)}
-.item{border:2px solid light-dark(#9fb3ea,#3d5299);background:light-dark(#e8eeff,#1c2747);border-radius:12px;padding:12px;margin-bottom:12px}
-.item:nth-child(even){background:light-dark(#fff6d6,#3a3320);border-color:light-dark(#e6c75a,#7a6930)}
+.item{border:1px solid var(--b20);background:var(--b5);border-radius:12px;padding:12px;margin-bottom:12px}
+.item:nth-child(even){background:light-dark(#f4f5f6,#26292d);border-color:var(--line)}
 .item .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--blue2)}
-button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transparent;min-height:48px;padding:8px 16px}
-.del{background:transparent;border-color:var(--line);color:var(--ink);font-size:16px;min-height:44px}
-.add{width:100%;background:transparent;border:2px dashed var(--blue2);color:var(--blue2);font-weight:700;font-size:19px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid transparent;min-height:48px;padding:8px 16px}
+.del{background:var(--card);border-color:light-dark(#58616a,#b1b8be);color:var(--ink);font-size:16px;min-height:44px}
+.add{width:100%;background:var(--b5);border:1px solid var(--blue);color:var(--blue2);font-weight:700;font-size:19px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.seg button{background:transparent;border-color:var(--line);color:var(--ink);font-size:19px;font-weight:700}
-.seg button[aria-pressed=true]{background:var(--blue2);border-color:var(--blue2);color:var(--card)}
+.seg button{background:var(--card);border-color:light-dark(#58616a,#b1b8be);color:var(--ink);font-size:19px;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .sum{display:grid;gap:4px;font-size:18px}
 .sum div{display:flex;justify-content:space-between}
 .sum .big{font-size:24px;font-weight:900;color:var(--blue2);border-top:2px solid var(--line);padding-top:8px;margin-top:4px}
@@ -56,7 +64,7 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 .save svg{width:28px;height:28px;flex:none}
 #bPdf{background:var(--blue);color:#fff}
 #bImg{background:var(--kakao);color:#191919}
-#bNew{background:transparent;border-color:var(--line);color:var(--ink);min-height:52px;font-size:18px;font-weight:500}
+#bNew{background:var(--card);border-color:light-dark(#58616a,#b1b8be);color:var(--ink);min-height:52px;font-size:18px;font-weight:500}
 .right{position:sticky;top:12px}
 @media(max-width:1000px){.right{position:static}}
 .pvhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}
@@ -74,7 +82,7 @@ section.box{padding:14px 10px;border-radius:12px}
 .item label{margin:6px 0 3px}
 .item .top{margin-bottom:-2px}
 }
-#inv{width:820px;background:#fff;color:#111;padding:12px;transform-origin:0 0;font-family:"Noto Sans KR",sans-serif;font-size:13px;line-height:1.25}
+#inv{width:820px;background:#fff;color:#111;padding:12px;transform-origin:0 0;font-family:"Pretendard GOV","Pretendard",sans-serif;font-size:13px;line-height:1.25}
 #inv table{width:100%;border-collapse:collapse;table-layout:fixed}
 #inv td{border:1px solid #a7a7a7;padding:3px 6px;height:30px;text-align:left;overflow:hidden;overflow-wrap:anywhere;word-break:keep-all}
 #inv .c{text-align:center}#inv .r{text-align:right}
@@ -96,7 +104,7 @@ section.box{padding:14px 10px;border-radius:12px}
 #modal>div{background:var(--card);border-radius:16px;padding:18px;max-width:900px;width:100%;max-height:92vh;overflow:auto}
 #modal img{width:100%;border:1px solid var(--line);display:block;margin:10px 0 16px}
 #modal p{margin:0;font-size:19px}
-#mClose{background:transparent;border-color:var(--line);color:var(--ink);width:100%;font-size:20px;font-weight:700}
+#mClose{background:var(--card);border-color:light-dark(#58616a,#b1b8be);color:var(--ink);width:100%;font-size:20px;font-weight:700}
 #mSave{background:var(--blue);color:#fff;width:100%;font-size:22px;font-weight:900;min-height:64px;margin:0 0 10px}
 #mShare{background:var(--kakao);color:#191919;width:100%;font-size:22px;font-weight:900;min-height:64px;margin:0 0 10px}
 #kakao{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:20px;z-index:11}
@@ -107,10 +115,13 @@ section.box{padding:14px 10px;border-radius:12px}
 #kakao h3{margin:0 0 10px;font-size:23px;line-height:1.3}#kakao>div{word-break:keep-all}
 #kakao p{margin:0 0 8px;font-size:18px;color:var(--ink)}
 #kakao ul{text-align:left;margin:6px 0 18px;padding-left:22px;font-size:17px;color:var(--mute)}
-#kOpen{display:flex;align-items:center;justify-content:center;min-height:64px;border-radius:14px;background:var(--blue);color:#fff;font-size:21px;font-weight:900;text-decoration:none}
+#kOpen{display:flex;align-items:center;justify-content:center;min-height:64px;border-radius:8px;background:var(--blue);color:#fff;font-size:21px;font-weight:900;text-decoration:none}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#141a26;color:#fff;padding:14px 22px;border-radius:12px;font-size:19px;display:none;z-index:10;max-width:90vw;text-align:center}
 #toast.on{display:block}
-@media(prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover{filter:brightness(.95)}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .15s,filter .15s}}
+#bPdf:hover,#mSave:hover,#kOpen:hover,.seg button[aria-pressed=true]:hover{background:var(--blueH)}
+.mic:hover,.add:hover{background:light-dark(#d8e5fd,#1a3a78)}
+#bImg:hover,#mShare:hover{filter:brightness(.96)}
 </style>
 </head>
 <body>
@@ -135,6 +146,7 @@ section.box{padding:14px 10px;border-radius:12px}
         <li>처음 한 번은 “마이크 사용을 허용할까요?”가 나와요. <b>허용</b>을 누르세요.</li>
         <li>숫자는 “삼천오백 원”, “다섯 개”처럼 말해도 돼요.</li>
         <li>규격은 “십오 톤”이라고 말하면 <b>15t</b>로 바뀌어요.</li>
+        <li>이메일은 “아이디 <b>골뱅이 네이버</b>”처럼 말하면 돼요.</li>
       </ul>
     </div>
     <div class="no-mic">
@@ -144,7 +156,7 @@ section.box{padding:14px 10px;border-radius:12px}
 
   <section class="box">
     <details id="myBox">
-      <summary>🏢 우리 회사 정보 (한 번만 입력)</summary>
+      <summary>우리 회사 정보<span class="tg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <p class="hint">전용 설정 링크로 열면 회사 정보가 미리 채워져요. 바뀐 내용이 있을 때만 고치세요. 고친 내용은 이 기기에 기억됩니다.</p>
       <div id="myF"></div>
     </details>
@@ -281,7 +293,7 @@ const FD = {
   addr:['사업장 주소','예) 서울시 중구 ...',''],
   type:['업태','예) 건설업',''],
   item:['종목','예) 건설기계대여',''],
-  email:['이메일','예) abc@daum.net (말로: “에이비씨 골뱅이 다음”)','email'],
+  email:['이메일','예) abc@daum.net','email'],
   email2:['이메일 (두 번째, 없으면 비워 두세요)','예) abc@naver.com','email'],
   memo:['비고에 넣을 내용 (계좌번호 등)','예) 홍길동 농협 000-00-000000',''],
 };
