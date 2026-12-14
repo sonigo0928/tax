@@ -74,7 +74,9 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 #modal img{width:100%;border:1px solid var(--line);display:block;margin:10px 0}
 #modal p{margin:0;font-size:19px}
 #mClose{background:transparent;border-color:var(--line);color:var(--ink);width:100%;font-size:20px;font-weight:700}
+#mSave{background:var(--blue);color:#fff;width:100%;font-size:22px;font-weight:900;min-height:64px;margin:10px 0}
 #mShare{background:var(--kakao);color:#191919;width:100%;font-size:22px;font-weight:900;min-height:64px;margin-bottom:10px}
+#kakao{background:var(--kakao);color:#191919;padding:14px 20px;font-size:18px;display:none}#kakao.on{display:block}#kakao div{max-width:1400px;margin:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#kakao a{background:#191919;color:#fee500;border-radius:10px;padding:10px 16px;font-weight:700;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#141a26;color:#fff;padding:14px 22px;border-radius:12px;font-size:19px;display:none;z-index:10;max-width:90vw;text-align:center}
 #toast.on{display:block}
 @media(prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover{filter:brightness(.95)}}
@@ -86,6 +88,7 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 <p>1번부터 차례대로 채우면 세금계산서가 자동으로 완성됩니다. 금액은 숫자만 넣으세요.</p>
 </div></header>
 
+<div id="kakao"><div><span>카카오톡 안에서는 저장이 잘 안 될 수 있어요. 인터넷 앱으로 열어 주세요.</span><a id="kOpen" href="#">인터넷 앱으로 열기</a></div></div>
 <main>
 <div>
   <section class="box">
@@ -138,7 +141,7 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
       <button id="bPdf" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 14h6M9 18h6"/></svg>PDF로 저장</button>
       <button id="bNew" type="button">새 계산서 쓰기 (받는 회사·품목 지우기)</button>
     </div>
-    <p class="hint">카카오톡으로 보내려면 <b>그림으로 저장</b>을 누른 뒤, 나오는 창에서 <b>카카오톡</b>을 고르세요. 바로 안 되면 카카오톡 대화방의 <b>＋ → 앨범(사진)</b>에서 저장한 그림을 고르세요.</p>
+    <p class="hint">휴대폰에서는 <b>그림으로 저장</b>을 누른 뒤 나오는 창에서 <b>휴대폰에 저장하기</b>(사진첩)나 <b>카카오톡으로 바로 보내기</b>를 누르세요. 저장한 그림은 카카오톡 대화방의 <b>＋ → 앨범</b>에서 고를 수 있어요.</p>
   </section>
 </div>
 
@@ -173,9 +176,10 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="mT"><div>
   <p id="mT"><b>그림이 만들어졌어요.</b></p>
-  <p id="mMsg">아래 그림을 손가락으로 <b>길게 누르고 “사진 저장(이미지 저장)”</b>을 고르세요. 컴퓨터에서는 그림 위에서 오른쪽 버튼 → “다른 이름으로 이미지 저장”을 누르세요.</p>
   <img id="mImg" alt="완성된 세금계산서 그림">
-  <button id="mShare" type="button" style="display:none">카카오톡 등으로 보내기</button>
+  <p id="mMsg" class="hint">버튼이 안 되면 위 그림을 손가락으로 <b>길게 눌러 “이미지 저장”</b>을 고르세요.</p>
+  <button id="mSave" type="button" style="display:none">휴대폰에 저장하기</button>
+  <button id="mShare" type="button" style="display:none">카카오톡으로 바로 보내기</button>
   <button id="mClose" type="button">닫기</button>
 </div></div>
 <div id="toast" role="status"></div>
@@ -369,30 +373,27 @@ async function deliver(blob, ext, dataUrl){
     }
   }
   const file = new File([blob], name, {type: ext === 'pdf' ? 'application/pdf' : 'image/png'});
-  let canShare = false; try{ canShare = !!(navigator.canShare && navigator.canShare({files:[file]})); }catch(e){}
+  const top = window.top === window.self; // 일반 인터넷 주소로 열었는지
+  let canShare = false; try{ canShare = top && !!(navigator.canShare && navigator.canShare({files:[file]})); }catch(e){}
   const touch = matchMedia('(pointer:coarse)').matches;
-  shareFile = canShare ? file : null;
-  if (window.top === window.self){ // 일반 인터넷 주소로 열었을 때
-    if (touch && canShare){
-      try{ await navigator.share({files:[file], title:name}); return; }
-      catch(e){ if (e?.name === 'AbortError') return; } // 공유창 닫음 → 끝
-    }
-    if (!touch || ext === 'pdf'){
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast('저장되었어요: ' + name);
-      if (!touch || !canShare) return;
-    }
-  }
-  if (dataUrl || canShare){
-    $('mImg').src = dataUrl || ''; $('mImg').style.display = dataUrl ? '' : 'none';
-    $('mMsg').style.display = dataUrl ? '' : 'none';
-    $('mShare').style.display = canShare ? '' : 'none';
-    $('modal').classList.add('on'); (canShare ? $('mShare') : $('mClose')).focus();
-  }
-  else toast('이 화면에서는 PDF 저장이 안 돼요. “그림으로 저장”을 써 주세요.');
+  cur = {file, blob, name};
+  if (top && !touch){ downloadNow(); return; } // 컴퓨터: 바로 다운로드
+  if (!top && !dataUrl){ toast('이 화면에서는 PDF 저장이 안 돼요. “그림으로 저장”을 써 주세요.'); return; }
+  // 휴대폰: 버튼으로 고르게 함 (버튼을 누를 때 저장·공유가 가장 확실하게 됨)
+  $('mT').innerHTML = ext === 'pdf' ? '<b>PDF가 만들어졌어요.</b>' : '<b>그림이 만들어졌어요.</b>';
+  $('mImg').src = dataUrl || ''; $('mImg').style.display = dataUrl ? '' : 'none';
+  $('mMsg').style.display = dataUrl ? '' : 'none';
+  $('mSave').style.display = top ? '' : 'none';
+  $('mShare').style.display = canShare ? '' : 'none';
+  $('modal').classList.add('on'); (top ? $('mSave') : $('mClose')).focus();
 }
-let shareFile = null;
+let cur = null;
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function downloadNow(){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(cur.blob); a.download = cur.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  toast(matchMedia('(pointer:coarse)').matches ? '휴대폰의 ‘다운로드’에 저장했어요. 갤러리(사진)에서도 볼 수 있어요.' : '저장되었어요: ' + cur.name);
+}
 function busy(b, on, txt){ b.disabled = on; if (on){ b.dataset.t = b.innerHTML; b.textContent = txt; } else if (b.dataset.t) b.innerHTML = b.dataset.t; }
 function check(){
   if (!st.to.name){ toast('받는 회사 상호를 먼저 입력해 주세요'); $('to_name').focus(); return false; }
@@ -422,15 +423,25 @@ $('bPdf').addEventListener('click', async () => {
   }catch(e){ toast('PDF를 만들지 못했어요. 다시 눌러 주세요.'); }
   busy(b, false);
 });
-$('mShare').addEventListener('click', async () => {
-  if (!shareFile) return;
-  try{ await navigator.share({files:[shareFile], title:shareFile.name}); $('modal').classList.remove('on'); }
-  catch(e){ if (e?.name !== 'AbortError') toast('공유가 안 되면 그림을 길게 눌러 저장해 주세요'); }
+async function shareNow(hint){
+  try{ if (hint) toast(hint); await navigator.share({files:[cur.file], title:cur.name}); $('modal').classList.remove('on'); return true; }
+  catch(e){ if (e?.name !== 'AbortError') toast('그림을 손가락으로 길게 눌러 저장해 주세요'); return false; }
+}
+$('mSave').addEventListener('click', async () => {
+  if (!cur) return;
+  // 아이폰은 공유 창의 “이미지 저장”으로 사진 앱에 저장됨
+  if (isIOS && navigator.canShare?.({files:[cur.file]})) { await shareNow(cur.file.type === 'image/png' ? '나오는 창에서 “이미지 저장”을 누르세요' : '나오는 창에서 “파일에 저장”을 누르세요'); return; }
+  downloadNow();
 });
+$('mShare').addEventListener('click', () => { if (cur) shareNow(); });
 $('mClose').addEventListener('click', () => $('modal').classList.remove('on'));
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') $('modal').classList.remove('on'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').classList.remove('on'); });
 
+if (/KAKAOTALK/i.test(navigator.userAgent)){
+  $('kakao').classList.add('on');
+  $('kOpen').href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+}
 st.items.forEach(calc);
 drawItems(); render();
 }
