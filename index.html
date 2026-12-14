@@ -48,7 +48,8 @@ section.voice{background:var(--b5);border-color:var(--b20)}
 .nomic .mic,.nomic .has-mic,.no-mic{display:none}.nomic .no-mic{display:block}
 .nomic .fw{grid-template-columns:minmax(0,1fr)}
 .item{border:1px solid var(--b20);background:var(--b5);border-radius:12px;padding:12px;margin-bottom:12px}
-.item:nth-child(even){background:light-dark(#f4f5f6,#26292d);border-color:var(--line)}
+.item:nth-child(even){background:light-dark(#eaf6ec,#17301f);border-color:light-dark(#9fd3ad,#2f6a40)}
+.item:nth-child(even) .top{color:light-dark(#1d6b35,#8fd6a4)}
 .item .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--blue2)}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid transparent;min-height:48px;padding:8px 16px}
 .del{background:var(--card);border-color:light-dark(#58616a,#b1b8be);color:var(--ink);font-size:16px;min-height:44px}
@@ -72,6 +73,12 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid transparen
 #pv{overflow:hidden;max-width:820px;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.15)}
 /* ===== 세금계산서 양식 ===== */
 @media(max-width:600px){
+section.items-sec{padding-left:0;padding-right:0;overflow:hidden}
+.items-sec>h2,.items-sec>.hint{margin-left:10px;margin-right:10px}
+.items-sec>.add{width:calc(100% - 20px);margin:0 10px}
+.items-sec .item{border-radius:0;border-left:0;border-right:0;margin-bottom:0;padding:12px 10px}
+.items-sec .item+.item{border-top:0}
+.items-sec #items{margin-bottom:12px}
 main{padding:12px 6px 48px;gap:16px}
 section.box{padding:14px 10px;border-radius:12px}
 .item{padding:10px 8px}
@@ -167,7 +174,7 @@ section.box{padding:14px 10px;border-radius:12px}
     <div id="toF"></div>
   </section>
 
-  <section class="box">
+  <section class="box items-sec">
     <h2><b>2</b>품목</h2>
     <div id="items"></div>
     <button class="add" id="bAdd" type="button">+ 품목 추가하기</button>
