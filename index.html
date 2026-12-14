@@ -31,6 +31,8 @@ details summary{cursor:pointer;font-size:20px;font-weight:700;min-height:44px;di
 section.voice{background:light-dark(#fff9d9,#2f2a17);border-color:light-dark(#e6c75a,#7a6930)}
 .voice h2 svg{width:30px;height:30px;flex:none;color:var(--blue2)}
 .voice p{margin:0 0 8px}.voice ul{margin:0 0 8px;padding-left:22px}.voice li{margin:4px 0}
+.em{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-top:6px}.em span{font-size:22px;font-weight:700;padding:0 4px}
+[data-p=cust]{margin-top:6px}
 .fw{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px}
 .mic{min-height:50px;padding:0;background:var(--blue);color:#fff;display:grid;place-items:center}
 .mic svg{width:24px;height:24px}
@@ -134,7 +136,7 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
   <section class="box">
     <details id="myBox">
       <summary>🏢 우리 회사 정보 (한 번만 입력)</summary>
-      <p class="hint">한 번 입력하면 이 기기에 기억됩니다. 아래는 예시 정보이니 실제 회사 정보로 바꿔 주세요.</p>
+      <p class="hint">전용 설정 링크로 열면 회사 정보가 미리 채워져요. 바뀐 내용이 있을 때만 고치세요. 고친 내용은 이 기기에 기억됩니다.</p>
       <div id="myF"></div>
     </details>
   </section>
@@ -148,7 +150,7 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
     <h2><b>2</b>품목</h2>
     <div id="items"></div>
     <button class="add" id="bAdd" type="button">+ 품목 추가하기</button>
-    <p class="hint">규격은 <b>15t, 1.5t</b>처럼 써요. “15톤”이라고 써도 15t로 바뀌어요. 품목은 최대 10개까지 넣을 수 있어요. 5개부터는 계산서 칸이 그만큼 늘어나요.</p>
+    <p class="hint">품목마다 <b>월·일</b>을 따로 적을 수 있어요. 새 품목은 바로 위 품목의 날짜가 미리 들어가요. 규격은 <b>15t, 1.5t</b>처럼 써요. “15톤”이라고 써도 15t로 바뀌어요. 품목은 최대 10개까지 넣을 수 있어요. 5개부터는 계산서 칸이 그만큼 늘어나요.</p>
   </section>
 
   <section class="box">
@@ -277,10 +279,11 @@ const FD = {
 const ME_F = ['no','sub','name','ceo','addr','type','item','email','memo'];
 const TO_F = ['no','sub','name','ceo','addr','type','item','email','email2'];
 const emptyTo = () => ({no:'',sub:'',name:'',ceo:'',addr:'',type:'',item:'',email:'',email2:''});
-// 예시(샘플) 회사 정보 — 실제 정보로 바꿔 쓰세요
-const SAMPLE_ME = {no:'123-45-67890', sub:'', name:'한빛상사', ceo:'김대한', addr:'경기도 수원시 팔달구 효원로 100', type:'건설업', item:'건설기계대여', email:'hanbit@example.com', memo:'김대한 은행 000-00-000000'};
+// 기본 공급자 정보는 설정 링크(#s=...)로 기기마다 저장함 (공개 코드에는 넣지 않음)
+const SAMPLE_ME = {no:'', sub:'', name:'', ceo:'', addr:'', type:'', item:'', email:'', memo:''};
 const startHref = location.href;
 let me = store.get('ti_me', SAMPLE_ME);
+if (!me.name || me.name === '한빛상사'){ me = {...SAMPLE_ME}; store.set('ti_me', me); } // 예전 예시 정보는 새 기본값으로 교체
 // 설정 링크(#s=...)로 열면 우리 회사 정보를 이 기기에 저장 (정보는 링크에만 있고 서버에는 올라가지 않음)
 if (location.hash.startsWith('#s=')){
   try{
@@ -302,15 +305,39 @@ const fmtBiz = v => { const d = String(v).replace(/\D/g,'').slice(0,10); return 
 
 const micBtn = (id, l) => `<button type="button" class="mic" data-for="${id}" aria-label="${l} 말로 입력"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></button>`;
 const fw = (id, l, input) => `<div class="fw">${input}${micBtn(id, l)}</div>`;
+const DOMS = [['naver.com','네이버 (naver.com)'],['daum.net','다음 (daum.net)'],['hanmail.net','한메일 (hanmail.net)']];
+function emailHTML(pre, k, l, v){
+  const [id, dom = ''] = String(v || '').split('@');
+  const known = DOMS.some(([d]) => d === dom);
+  const sel = known ? dom : (dom ? '' : 'naver.com');
+  const base = `${pre}_${k}`;
+  return `<label for="${base}_id">${l}</label>`
+    + fw(`${base}_id`, l, `<input id="${base}_id" data-em="${k}" data-p="id" inputmode="email" autocapitalize="off" placeholder="아이디 (@ 앞부분)" value="${esc(id)}" autocomplete="off">`)
+    + `<div class="em"><span>@</span><select id="${base}_dom" data-em="${k}" data-p="dom" aria-label="${l} 주소 뒷부분">${DOMS.map(([d,t]) => `<option value="${d}"${sel===d?' selected':''}>${t}</option>`).join('')}<option value=""${sel===''?' selected':''}>직접입력</option></select></div>`
+    + `<input id="${base}_cust" data-em="${k}" data-p="cust" inputmode="email" autocapitalize="off" placeholder="예) company.co.kr" value="${known ? '' : esc(dom)}" style="${sel==='' ? '' : 'display:none'}" autocomplete="off" aria-label="${l} 주소 뒷부분 직접입력">`;
+}
 function fieldsHTML(pre, obj, list){
-  return list.map(k => [k, ...FD[k]]).map(([k,l,ph,im]) => `<label for="${pre}_${k}">${l}</label>` + fw(`${pre}_${k}`, l, `<input id="${pre}_${k}" data-k="${k}" placeholder="${ph}" ${im?`inputmode="${im}"`:''} value="${esc(obj[k])}" autocomplete="off">`)).join('');
+  return list.map(k => [k, ...FD[k]]).map(([k,l,ph,im]) => im === 'email' ? emailHTML(pre, k, l, obj[k]) : `<label for="${pre}_${k}">${l}</label>` + fw(`${pre}_${k}`, l, `<input id="${pre}_${k}" data-k="${k}" placeholder="${ph}" ${im?`inputmode="${im}"`:''} value="${esc(obj[k])}" autocomplete="off">`)).join('');
 }
 $('myF').innerHTML = fieldsHTML('me', me, ME_F);
 $('toF').innerHTML = fieldsHTML('to', st.to, TO_F);
-if (JSON.stringify(me) === JSON.stringify(SAMPLE_ME)) $('myBox').open = true;
+if (!me.name) $('myBox').open = true;
 
 function bindFields(box, obj, after){
+  const onEmail = e => {
+    const k = e.target.dataset.em; if (!k) return;
+    const pre = e.target.id.split('_')[0], base = `${pre}_${k}`;
+    if (e.target.dataset.p === 'id') e.target.value = e.target.value.replace(/\s/g, '').split('@')[0];
+    const dom = $(base + '_dom').value, cust = $(base + '_cust');
+    cust.style.display = dom ? 'none' : '';
+    if (e.target.dataset.p === 'dom' && !dom) cust.focus();
+    const id = $(base + '_id').value.trim(), d = dom || cust.value.trim().replace(/^@/, '');
+    obj[k] = id ? (d ? id + '@' + d : id) : '';
+    after(); render();
+  };
+  box.addEventListener('change', onEmail);
   box.addEventListener('input', e => {
+    if (e.target.dataset.em){ onEmail(e); return; }
     const k = e.target.dataset.k; if (!k) return;
     if (k === 'no'){ e.target.value = fmtBiz(e.target.value); }
     if (k === 'sub'){ e.target.value = e.target.value.replace(/\D/g,'').slice(0,4); }
@@ -332,22 +359,30 @@ function drawItems(){
   $('items').innerHTML = st.items.map((it,i) => `
     <div class="item" data-i="${i}">
       <div class="top"><span>품목 ${i+1}</span>${st.items.length>1?`<button type="button" class="del" data-del="${i}">지우기</button>`:''}</div>
+      <div class="two">
+        <div><label for="it${i}_m">월</label>${fw(`it${i}_m`, '월', `<input id="it${i}_m" data-f="m" inputmode="numeric" value="${esc(it.m)}" placeholder="월">`)}</div>
+        <div><label for="it${i}_d">일</label>${fw(`it${i}_d`, '일', `<input id="it${i}_d" data-f="d" inputmode="numeric" value="${esc(it.d)}" placeholder="일">`)}</div>
+      </div>
       <label for="it${i}_name">품목 이름</label>${fw(`it${i}_name`, '품목 이름', `<input id="it${i}_name" data-f="name" value="${esc(it.name)}" placeholder="예) 각목">`)}
       <div class="two">
-        <div><label for="it${i}_spec">규격</label>${fw(`it${i}_spec`, '규격', `<input id="it${i}_spec" data-f="spec" value="${esc(it.spec)}" placeholder="예) 15t, 1.5t">`)}</div>
+        <div><label for="it${i}_spec">규격</label>${fw(`it${i}_spec`, '규격', `<input id="it${i}_spec" data-f="spec" value="${esc(it.spec)}" placeholder="예) 15t">`)}</div>
         <div><label for="it${i}_qty">수량</label>${fw(`it${i}_qty`, '수량', `<input id="it${i}_qty" data-f="qty" inputmode="numeric" value="${won(num(it.qty))}" placeholder="0">`)}</div>
       </div>
       <label for="it${i}_price">단가 (1개 가격, 원)</label>${fw(`it${i}_price`, '단가', `<input id="it${i}_price" data-f="price" inputmode="numeric" value="${won(num(it.price))}" placeholder="0">`)}
-      <div class="two">
-        <div><label for="it${i}_supply">공급가액 (원)</label>${fw(`it${i}_supply`, '공급가액', `<input id="it${i}_supply" data-f="supply" inputmode="numeric" value="${won(num(it.supply))}" placeholder="자동 계산">`)}</div>
-        <div><label for="it${i}_tax">세액 (자동)</label><input id="it${i}_tax" readonly tabindex="-1" value="${won(num(it.tax))}"></div>
-      </div>
+      <label for="it${i}_supply">공급가액 (원)</label>${fw(`it${i}_supply`, '공급가액', `<input id="it${i}_supply" data-f="supply" inputmode="numeric" value="${won(num(it.supply))}" placeholder="수량×단가 자동 계산">`)}
+      <label for="it${i}_tax">세액 (자동, 10%)</label><input id="it${i}_tax" readonly tabindex="-1" value="${won(num(it.tax))}">
     </div>`).join('');
   $('bAdd').style.display = st.items.length >= 10 ? 'none' : '';
 }
 $('items').addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f) return;
   const box = e.target.closest('.item'), i = +box.dataset.i, it = st.items[i];
+  if (f === 'm' || f === 'd'){
+    let v = e.target.value; if (/[일이삼사오육칠팔구십]/.test(v)) v = String(num(v));
+    v = v.replace(/\D/g, '').slice(0, 2);
+    if (v && +v > (f === 'm' ? 12 : 31)) v = v.slice(0, 1);
+    e.target.value = v; it[f] = v; save(); render(); return;
+  }
   if (['qty','price','supply'].includes(f)){
     const pos = e.target.value.length - e.target.selectionStart;
     const n = num(e.target.value);
@@ -370,12 +405,20 @@ $('items').addEventListener('click', e => {
 });
 $('bAdd').addEventListener('click', () => {
   if (st.items.length >= 10) return;
-  st.items.push({}); save(); drawItems(); render();
+  const last = st.items[st.items.length - 1] || {}, [, dm, dd] = (st.date || '').split('-');
+  st.items.push({m: last.m || (dm ? String(+dm) : ''), d: last.d || (dd ? String(+dd) : '')}); save(); drawItems(); render();
   $(`it${st.items.length-1}_name`).focus();
 });
 
 $('date').value = st.date;
-$('date').addEventListener('input', e => { st.date = e.target.value; save(); render(); });
+$('date').addEventListener('input', e => {
+  const [, om, od] = (st.date || '').split('-').map(Number);
+  st.date = e.target.value;
+  const [, nm, nd] = (st.date || '').split('-').map(Number);
+  // 작성 날짜와 같던 품목 날짜는 함께 바꿈 (따로 고친 날짜는 그대로)
+  st.items.forEach(it => { if ((!it.m || +it.m === om) && (!it.d || +it.d === od)){ it.m = nm ? String(nm) : ''; it.d = nd ? String(nd) : ''; } });
+  save(); drawItems(); render();
+});
 $('memo').value = st.memo; $('reason').value = st.reason; $('appr').value = st.appr;
 $('memo').addEventListener('input', e => { st.memo = e.target.value; save(); render(); });
 $('reason').addEventListener('change', e => { st.reason = e.target.value; save(); render(); });
@@ -389,7 +432,7 @@ $('seg').addEventListener('click', e => { const k = e.target.closest('button')?.
 drawSeg();
 
 $('bNew').addEventListener('click', () => {
-  st = {date: today(), to: emptyTo(), items:[{}], pay:st.pay, mode:st.mode, memo: me.memo || '', reason:'해당없음', appr:''};
+  st = {date: today(), to: emptyTo(), items:[{m: String(new Date().getMonth()+1), d: String(new Date().getDate())}], pay:st.pay, mode:st.mode, memo: me.memo || '', reason:'해당없음', appr:''};
   $('toF').innerHTML = fieldsHTML('to', st.to, TO_F);
   $('toF').replaceWith($('toF').cloneNode(true)); bindFields($('toF'), st.to, save);
   $('date').value = st.date; $('memo').value = st.memo; $('reason').value = st.reason; $('appr').value = ''; save(); drawItems(); render(); toast('새 계산서를 쓸 수 있어요');
@@ -429,7 +472,7 @@ function render(){
   </table>
   <table style="margin-top:-1px"><colgroup><col style="width:30px"><col style="width:30px"><col style="width:220px"><col style="width:66px"><col style="width:56px"><col style="width:92px"><col style="width:110px"><col style="width:96px"><col></colgroup>
     <tr><td class="h">월</td><td class="h">일</td><td class="h">품목</td><td class="h">규격</td><td class="h">수량</td><td class="h">단가</td><td class="h">공급가액</td><td class="h">세액</td><td class="h">비고</td></tr>
-    ${rows.map(it => it ? `<tr><td class="c">${E(m?String(+m):'')}</td><td class="c">${E(d?String(+d):'')}</td><td>${E(it.name)}</td><td class="c">${E(it.spec)}</td><td class="r">${won(num(it.qty))}</td><td class="r">${won(num(it.price))}</td><td class="r">${won(num(it.supply))}</td><td class="r">${won(num(it.tax))}</td><td></td></tr>`
+    ${rows.map(it => it ? `<tr><td class="c">${E(it.m)}</td><td class="c">${E(it.d)}</td><td>${E(it.name)}</td><td class="c">${E(it.spec)}</td><td class="r">${won(num(it.qty))}</td><td class="r">${won(num(it.price))}</td><td class="r">${won(num(it.supply))}</td><td class="r">${won(num(it.tax))}</td><td></td></tr>`
       : '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('')}
   </table>
   <table style="margin-top:-1px"><colgroup><col style="width:140px"><col style="width:120px"><col style="width:120px"><col style="width:120px"><col style="width:120px"><col></colgroup>
@@ -579,6 +622,7 @@ document.addEventListener('click', e => {
   try{ r.start(); }catch(x){ stopRec(); toast('마이크를 켤 수 없어요'); }
 });
 
+{ const [, dm, dd] = (st.date || '').split('-'); st.items.forEach(it => { if (it.m === undefined) it.m = dm ? String(+dm) : ''; if (it.d === undefined) it.d = dd ? String(+dd) : ''; }); }
 st.items.forEach(calc);
 drawItems(); render();
 }
