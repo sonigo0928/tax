@@ -28,6 +28,9 @@ input[readonly]{background:light-dark(#eef1f7,#232a3a);border-style:dashed}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .hint{color:var(--mute);font-size:16px;margin:6px 0 0}
 details summary{cursor:pointer;font-size:20px;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
+section.voice{background:light-dark(#fff9d9,#2f2a17);border-color:light-dark(#e6c75a,#7a6930)}
+.voice h2 svg{width:30px;height:30px;flex:none;color:var(--blue2)}
+.voice p{margin:0 0 8px}.voice ul{margin:0 0 8px;padding-left:22px}.voice li{margin:4px 0}
 .item{border:2px solid light-dark(#9fb3ea,#3d5299);background:light-dark(#e8eeff,#1c2747);border-radius:12px;padding:12px;margin-bottom:12px}
 .item:nth-child(even){background:light-dark(#fff6d6,#3a3320);border-color:light-dark(#e6c75a,#7a6930)}
 .item .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--blue2)}
@@ -91,6 +94,17 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 <div id="kakao"><div><span>카카오톡 안에서는 저장이 잘 안 될 수 있어요. 인터넷 앱으로 열어 주세요.</span><a id="kOpen" href="#">인터넷 앱으로 열기</a></div></div>
 <main>
 <div>
+  <section class="box voice">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>말로 입력하기</h2>
+    <p>입력할 칸을 누르면 아래에 키보드가 올라와요. 키보드의 <b>마이크 버튼</b>을 누르고 천천히 말하면 글자가 들어가요.</p>
+    <ul>
+      <li><b>갤럭시:</b> 키보드 위쪽 줄이나 왼쪽 아래의 마이크 버튼</li>
+      <li><b>아이폰:</b> 키보드 오른쪽 아래(스페이스 옆)의 마이크 버튼</li>
+      <li>규격은 “십오 톤”이라고 말해도 <b>15t</b>로 바뀌어요.</li>
+    </ul>
+    <p class="hint">금액·수량 칸은 숫자 키패드가 나와서 마이크가 없을 수 있어요. 숫자는 직접 누르는 게 가장 정확해요.</p>
+  </section>
+
   <section class="box">
     <details id="myBox">
       <summary>🏢 우리 회사 정보 (한 번만 입력)</summary>
@@ -108,7 +122,7 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
     <h2><b>2</b>품목</h2>
     <div id="items"></div>
     <button class="add" id="bAdd" type="button">+ 품목 추가하기</button>
-    <p class="hint">품목은 최대 10개까지 넣을 수 있어요. 5개부터는 계산서 칸이 그만큼 늘어나요.</p>
+    <p class="hint">규격은 <b>15t, 1.5t</b>처럼 써요. “15톤”이라고 써도 15t로 바뀌어요. 품목은 최대 10개까지 넣을 수 있어요. 5개부터는 계산서 칸이 그만큼 늘어나요.</p>
   </section>
 
   <section class="box">
@@ -190,7 +204,33 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = s => Number(String(s ?? '').replace(/[^0-9]/g, '')) || 0;
+const KD = {영:0,공:0,일:1,이:2,삼:3,사:4,오:5,육:6,륙:6,칠:7,팔:8,구:9};
+const KU = {십:10,백:100,천:1000};
+// "삼천오백", "3천5백", "일점오" 같은 말을 숫자로 바꿈
+function koNum(t){
+  t = String(t).replace(/[\s,]/g, '');
+  if (/^[0-9.]+$/.test(t)) return Number(t);
+  const [ip, dp] = t.split(/점|\./);
+  let total = 0, sec = 0, cur = 0, buf = '';
+  const flush = () => { if (buf){ cur = Number(buf); buf = ''; } };
+  for (const ch of ip){
+    if (/[0-9]/.test(ch)) buf += ch;
+    else if (ch in KD){ flush(); cur = KD[ch]; }
+    else if (ch in KU){ flush(); sec += (cur || 1) * KU[ch]; cur = 0; }
+    else if (ch === '만' || ch === '억'){ flush(); total += (sec + cur || 1) * (ch === '만' ? 1e4 : 1e8); sec = 0; cur = 0; }
+  }
+  flush(); total += sec + cur;
+  if (dp) total = Number(total + '.' + [...dp].map(c => c in KD ? KD[c] : c).join(''));
+  return total;
+}
+const num = s => {
+  s = String(s ?? '');
+  if (/[일이삼사오육칠팔구십백천만억]/.test(s)) return Math.round(koNum(s.replace(/[^0-9.영공일이삼사오육륙칠팔구십백천만억점]/g, ''))) || 0;
+  return Number(s.replace(/[^0-9]/g, '')) || 0;
+};
+const tonFmt = v => v
+  .replace(/([0-9.영공일이삼사오육륙칠팔구십백천만점]+)\s*톤/g, (m, n) => { const k = koNum(n); return isNaN(k) ? m : k + 't'; })
+  .replace(/(\d)\s*T\b/g, '$1t');
 const won = n => n ? n.toLocaleString('ko-KR') : '';
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
@@ -203,11 +243,11 @@ const FIELDS = [
   ['name','상호 (회사 이름)','예) 한빛상사',''],
   ['ceo','성명 (대표자 이름)','예) 홍길동',''],
   ['addr','사업장 주소','예) 서울시 중구 ...',''],
-  ['type','업태','예) 도소매',''],
+  ['type','업태','예) 건설업',''],
   ['item','종목','예) 철물',''],
 ];
 // 예시(샘플) 회사 정보 — 실제 정보로 바꿔 쓰세요
-const SAMPLE_ME = {no:'123-45-67890', name:'한빛상사', ceo:'김대한', addr:'경기도 수원시 팔달구 효원로 100', type:'도소매', item:'건축자재'};
+const SAMPLE_ME = {no:'123-45-67890', name:'한빛상사', ceo:'김대한', addr:'경기도 수원시 팔달구 효원로 100', type:'건설업', item:'건축자재'};
 let me = store.get('ti_me', SAMPLE_ME);
 let st = store.get('ti_draft', null) || {date: today(), to:{no:'',name:'',ceo:'',addr:'',type:'',item:''}, items:[{}], pay:'cash', mode:'영수'};
 if (!st.date) st.date = today();
@@ -245,7 +285,7 @@ function drawItems(){
       <div class="top"><span>품목 ${i+1}</span>${st.items.length>1?`<button type="button" class="del" data-del="${i}">지우기</button>`:''}</div>
       <label for="it${i}_name">품목 이름</label><input id="it${i}_name" data-f="name" value="${esc(it.name)}" placeholder="예) 각목">
       <div class="two">
-        <div><label for="it${i}_spec">규격</label><input id="it${i}_spec" data-f="spec" value="${esc(it.spec)}" placeholder="예) 30x30"></div>
+        <div><label for="it${i}_spec">규격</label><input id="it${i}_spec" data-f="spec" value="${esc(it.spec)}" placeholder="예) 15t, 1.5t"></div>
         <div><label for="it${i}_qty">수량</label><input id="it${i}_qty" data-f="qty" inputmode="numeric" value="${won(num(it.qty))}" placeholder="0"></div>
       </div>
       <label for="it${i}_price">단가 (1개 가격, 원)</label><input id="it${i}_price" data-f="price" inputmode="numeric" value="${won(num(it.price))}" placeholder="0">
@@ -266,7 +306,10 @@ $('items').addEventListener('input', e => {
     try{ const p = Math.max(0, e.target.value.length - pos); e.target.setSelectionRange(p,p); }catch(x){}
     it[f] = n;
     if (f === 'supply') it.manual = true; else it.manual = false;
-  } else it[f] = e.target.value;
+  } else {
+    if (f === 'spec'){ const v = tonFmt(e.target.value); if (v !== e.target.value) e.target.value = v; }
+    it[f] = e.target.value;
+  }
   calc(it);
   if (f !== 'supply') $(`it${i}_supply`).value = won(num(it.supply));
   $(`it${i}_tax`).value = won(num(it.tax));
