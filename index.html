@@ -12,7 +12,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f5f6,#131416);--card:light-dark(#fff,#1e2124);--ink:light-dark(#1e2124,#f4f5f6);--mute:light-dark(#464c53,#b1b8be);--line:light-dark(#cdd1d5,#464c53);--field:light-dark(#b1b8be,#58616a);--blue:#256ef4;--blueH:#0b50d0;--blue2:light-dark(#0b50d0,#7aa7f8);--b5:light-dark(#ecf2fe,#0f2a5c);--b20:light-dark(#b1cefb,#2b4f96);--kakao:#fee500}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Pretendard GOV","Pretendard",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard GOV","Pretendard",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
 header{background:var(--blueH);color:#fff;padding:18px 20px}
 header div{max-width:1400px;margin:auto}
 header h1{margin:0;font-size:32px;line-height:1.1;font-weight:700}
@@ -23,14 +23,14 @@ section.box{background:var(--card);border:1px solid light-dark(#e6e8ea,#2c3036);
 h2{margin:0 0 12px;font-size:22px;line-height:1.2;display:flex;gap:10px;align-items:center}
 h2 b{background:var(--blue);color:#fff;border-radius:50%;width:32px;height:32px;display:inline-grid;place-items:center;font-size:18px;flex:none}
 label{display:block;font-weight:500;margin:10px 0 4px}
-input,select{width:100%;font:inherit;font-size:19px;padding:10px 12px;min-height:50px;border:1px solid var(--field);border-radius:8px;background:light-dark(#fff,#131416);color:var(--ink)}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;min-height:50px;border:1px solid var(--field);border-radius:8px;background:light-dark(#fff,#131416);color:var(--ink)}
 input:hover,select:hover{border-color:var(--blue)}
 input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
 input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:3px solid #0b50d0;outline-offset:2px}
 input[readonly]{background:light-dark(#f4f5f6,#2c3036);border-color:light-dark(#e6e8ea,#464c53)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
-.hint{color:var(--mute);font-size:16px;margin:6px 0 0}
-details summary{cursor:pointer;font-size:20px;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+.hint{color:var(--mute);font-size:15px;margin:6px 0 0}
+details summary{cursor:pointer;font-size:18px;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
 details summary::-webkit-details-marker{display:none}
 .tg{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:4px;font-size:16px;font-weight:700;color:var(--blue2);background:var(--b5);border:1px solid var(--blue);border-radius:8px;padding:6px 10px;min-height:40px}
 .tg svg{width:18px;height:18px;transition:transform .2s}
@@ -57,7 +57,7 @@ button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid transparen
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg button{background:var(--card);border-color:light-dark(#58616a,#b1b8be);color:var(--ink);font-size:19px;font-weight:700}
 .seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
-.sum{display:grid;gap:4px;font-size:18px}
+.sum{display:grid;gap:4px;font-size:16px}
 .sum div{display:flex;justify-content:space-between}
 .sum .big{font-size:24px;font-weight:900;color:var(--blue2);border-top:2px solid var(--line);padding-top:8px;margin-top:4px}
 .save{display:grid;gap:12px}
@@ -633,6 +633,9 @@ document.addEventListener('click', e => {
 });
 
 { const [, dm, dd] = (st.date || '').split('-'); st.items.forEach(it => { if (it.m === undefined) it.m = dm ? String(+dm) : ''; if (it.d === undefined) it.d = dd ? String(+dd) : ''; }); }
+// 처음에는 품목 1만 보이게: 비어 있는 품목 2부터는 빼기
+st.items = st.items.filter((it, i) => i === 0 || it.name || it.spec || num(it.qty) || num(it.price) || num(it.supply));
+if (!st.items.length) st.items = [{}];
 st.items.forEach(calc);
 drawItems(); render();
 }
