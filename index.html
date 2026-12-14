@@ -99,7 +99,7 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 <p>1번부터 차례대로 채우면 세금계산서가 자동으로 완성됩니다. 금액은 숫자만 넣으세요.</p>
 </div></header>
 
-<div id="kakao"><div><span>카카오톡 안에서는 저장이 잘 안 될 수 있어요. 인터넷 앱으로 열어 주세요.</span><a id="kOpen" href="#">인터넷 앱으로 열기</a></div></div>
+<div id="kakao"><div><span>카카오톡 안에서는 마이크를 누를 때마다 허용을 묻고, 저장도 잘 안 될 수 있어요. 인터넷 앱(크롬)으로 열어 주세요.</span><a id="kOpen" href="#">인터넷 앱으로 열기</a></div></div>
 <main>
 <div>
   <section class="box voice">
@@ -506,7 +506,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('modal').c
 
 if (/KAKAOTALK/i.test(navigator.userAgent)){
   $('kakao').classList.add('on');
-  $('kOpen').href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+  const ext = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+  $('kOpen').href = ext;
+  // 카카오톡 안에서 열리면 한 번 자동으로 크롬·사파리로 옮겨 줌 (마이크 허용을 기억하고 저장도 잘 됨)
+  let tried = false; try{ tried = sessionStorage.getItem('ti_ext') === '1'; sessionStorage.setItem('ti_ext', '1'); }catch(e){}
+  if (!tried && location.protocol === 'https:') setTimeout(() => { location.href = ext; }, 300);
 }
 // ===== 마이크 (말로 입력) =====
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
