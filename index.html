@@ -31,8 +31,6 @@ details summary{cursor:pointer;font-size:20px;font-weight:700;min-height:44px;di
 section.voice{background:light-dark(#fff9d9,#2f2a17);border-color:light-dark(#e6c75a,#7a6930)}
 .voice h2 svg{width:30px;height:30px;flex:none;color:var(--blue2)}
 .voice p{margin:0 0 8px}.voice ul{margin:0 0 8px;padding-left:22px}.voice li{margin:4px 0}
-.em{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;margin-top:6px}.em span{font-size:22px;font-weight:700;padding:0 4px}
-[data-p=cust]{margin-top:6px}
 .fw{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:6px}
 .mic{min-height:50px;padding:0;background:var(--blue);color:#fff;display:grid;place-items:center}
 .mic svg{width:24px;height:24px}
@@ -65,6 +63,17 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 .pvhead h2{margin:0}
 #pv{overflow:hidden;max-width:820px;border-radius:6px;box-shadow:0 4px 18px rgba(0,0,0,.15)}
 /* ===== 세금계산서 양식 ===== */
+@media(max-width:600px){
+main{padding:12px 6px 48px;gap:16px}
+section.box{padding:14px 10px;border-radius:12px}
+.item{padding:10px 8px}
+.two{gap:0 6px}
+.two .fw{grid-template-columns:minmax(0,1fr) 44px;gap:4px}
+.two input{padding:10px 8px}
+.fw{gap:4px}
+.item label{margin:6px 0 3px}
+.item .top{margin-bottom:-2px}
+}
 #inv{width:820px;background:#fff;color:#111;padding:12px;transform-origin:0 0;font-family:"Noto Sans KR",sans-serif;font-size:13px;line-height:1.25}
 #inv table{width:100%;border-collapse:collapse;table-layout:fixed}
 #inv td{border:1px solid #a7a7a7;padding:3px 6px;height:30px;text-align:left;overflow:hidden;overflow-wrap:anywhere;word-break:keep-all}
@@ -272,7 +281,7 @@ const FD = {
   addr:['사업장 주소','예) 서울시 중구 ...',''],
   type:['업태','예) 건설업',''],
   item:['종목','예) 건설기계대여',''],
-  email:['이메일','예) abc@daum.net','email'],
+  email:['이메일','예) abc@daum.net (말로: “에이비씨 골뱅이 다음”)','email'],
   email2:['이메일 (두 번째, 없으면 비워 두세요)','예) abc@naver.com','email'],
   memo:['비고에 넣을 내용 (계좌번호 등)','예) 홍길동 농협 000-00-000000',''],
 };
@@ -305,41 +314,18 @@ const fmtBiz = v => { const d = String(v).replace(/\D/g,'').slice(0,10); return 
 
 const micBtn = (id, l) => `<button type="button" class="mic" data-for="${id}" aria-label="${l} 말로 입력"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg></button>`;
 const fw = (id, l, input) => `<div class="fw">${input}${micBtn(id, l)}</div>`;
-const DOMS = [['naver.com','네이버 (naver.com)'],['daum.net','다음 (daum.net)'],['hanmail.net','한메일 (hanmail.net)']];
-function emailHTML(pre, k, l, v){
-  const [id, dom = ''] = String(v || '').split('@');
-  const known = DOMS.some(([d]) => d === dom);
-  const sel = known ? dom : (dom ? '' : 'naver.com');
-  const base = `${pre}_${k}`;
-  return `<label for="${base}_id">${l}</label>`
-    + fw(`${base}_id`, l, `<input id="${base}_id" data-em="${k}" data-p="id" inputmode="email" autocapitalize="off" placeholder="아이디 (@ 앞부분)" value="${esc(id)}" autocomplete="off">`)
-    + `<div class="em"><span>@</span><select id="${base}_dom" data-em="${k}" data-p="dom" aria-label="${l} 주소 뒷부분">${DOMS.map(([d,t]) => `<option value="${d}"${sel===d?' selected':''}>${t}</option>`).join('')}<option value=""${sel===''?' selected':''}>직접입력</option></select></div>`
-    + `<input id="${base}_cust" data-em="${k}" data-p="cust" inputmode="email" autocapitalize="off" placeholder="예) company.co.kr" value="${known ? '' : esc(dom)}" style="${sel==='' ? '' : 'display:none'}" autocomplete="off" aria-label="${l} 주소 뒷부분 직접입력">`;
-}
 function fieldsHTML(pre, obj, list){
-  return list.map(k => [k, ...FD[k]]).map(([k,l,ph,im]) => im === 'email' ? emailHTML(pre, k, l, obj[k]) : `<label for="${pre}_${k}">${l}</label>` + fw(`${pre}_${k}`, l, `<input id="${pre}_${k}" data-k="${k}" placeholder="${ph}" ${im?`inputmode="${im}"`:''} value="${esc(obj[k])}" autocomplete="off">`)).join('');
+  return list.map(k => [k, ...FD[k]]).map(([k,l,ph,im]) => `<label for="${pre}_${k}">${l}</label>` + fw(`${pre}_${k}`, l, `<input id="${pre}_${k}" data-k="${k}" placeholder="${ph}" ${im?`inputmode="${im}"`:''} value="${esc(obj[k])}" autocomplete="off">`)).join('');
 }
 $('myF').innerHTML = fieldsHTML('me', me, ME_F);
 $('toF').innerHTML = fieldsHTML('to', st.to, TO_F);
 if (!me.name) $('myBox').open = true;
 
 function bindFields(box, obj, after){
-  const onEmail = e => {
-    const k = e.target.dataset.em; if (!k) return;
-    const pre = e.target.id.split('_')[0], base = `${pre}_${k}`;
-    if (e.target.dataset.p === 'id') e.target.value = e.target.value.replace(/\s/g, '').split('@')[0];
-    const dom = $(base + '_dom').value, cust = $(base + '_cust');
-    cust.style.display = dom ? 'none' : '';
-    if (e.target.dataset.p === 'dom' && !dom) cust.focus();
-    const id = $(base + '_id').value.trim(), d = dom || cust.value.trim().replace(/^@/, '');
-    obj[k] = id ? (d ? id + '@' + d : id) : '';
-    after(); render();
-  };
-  box.addEventListener('change', onEmail);
   box.addEventListener('input', e => {
-    if (e.target.dataset.em){ onEmail(e); return; }
     const k = e.target.dataset.k; if (!k) return;
     if (k === 'no'){ e.target.value = fmtBiz(e.target.value); }
+    if (k === 'email' || k === 'email2'){ e.target.value = e.target.value.replace(/\s/g, ''); }
     if (k === 'sub'){ e.target.value = e.target.value.replace(/\D/g,'').slice(0,4); }
     obj[k] = e.target.value; after(); render();
   });
@@ -365,7 +351,7 @@ function drawItems(){
       </div>
       <label for="it${i}_name">품목 이름</label>${fw(`it${i}_name`, '품목 이름', `<input id="it${i}_name" data-f="name" value="${esc(it.name)}" placeholder="예) 각목">`)}
       <div class="two">
-        <div><label for="it${i}_spec">규격</label>${fw(`it${i}_spec`, '규격', `<input id="it${i}_spec" data-f="spec" value="${esc(it.spec)}" placeholder="예) 15t">`)}</div>
+        <div><label for="it${i}_spec">규격</label>${fw(`it${i}_spec`, '규격', `<input id="it${i}_spec" data-f="spec" value="${esc(it.spec)}" placeholder="15t">`)}</div>
         <div><label for="it${i}_qty">수량</label>${fw(`it${i}_qty`, '수량', `<input id="it${i}_qty" data-f="qty" inputmode="numeric" value="${won(num(it.qty))}" placeholder="0">`)}</div>
       </div>
       <label for="it${i}_price">단가 (1개 가격, 원)</label>${fw(`it${i}_price`, '단가', `<input id="it${i}_price" data-f="price" inputmode="numeric" value="${won(num(it.price))}" placeholder="0">`)}
@@ -610,7 +596,12 @@ document.addEventListener('click', e => {
     let t = ev.results[0][0].transcript.trim();
     if (/_no$|_sub$|^appr$/.test(inp.id)) t = t.replace(/[^0-9]/g, '');
     else if (inp.inputMode === 'numeric') t = String(num(t) || '');
-    else if (inp.inputMode === 'email') t = t.replace(/\s/g, '').replace(/골뱅이|앳/g, '@').replace(/닷컴/g, '.com').replace(/닷|점/g, '.');
+    else if (inp.inputMode === 'email'){
+      t = t.replace(/\s/g, '').replace(/골뱅이|앳/g, '@');
+      const DM = {네이버:'naver.com', 다음:'daum.net', 한메일:'hanmail.net', 지메일:'gmail.com', 구글:'gmail.com', 네이트:'nate.com', 카카오:'kakao.com'};
+      t = t.replace(/@(네이버|다음|한메일|지메일|구글|네이트|카카오)(닷컴|닷넷|\.com|\.net)?$/, (m, w) => '@' + DM[w]);
+      t = t.replace(/닷컴/g, '.com').replace(/닷넷/g, '.net').replace(/닷|점/g, '.');
+    }
     inp.value = t; inp.dispatchEvent(new Event('input', {bubbles:true}));
     toast(t ? '“' + inp.value + '” 넣었어요' : '숫자를 못 알아들었어요. 다시 눌러 주세요');
   };
