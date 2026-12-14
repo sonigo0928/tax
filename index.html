@@ -28,7 +28,8 @@ input[readonly]{background:light-dark(#eef1f7,#232a3a);border-style:dashed}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
 .hint{color:var(--mute);font-size:16px;margin:6px 0 0}
 details summary{cursor:pointer;font-size:20px;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px}
-.item{border:2px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.item{border:2px solid light-dark(#9fb3ea,#3d5299);background:light-dark(#e8eeff,#1c2747);border-radius:12px;padding:12px;margin-bottom:12px}
+.item:nth-child(even){background:light-dark(#fff6d6,#3a3320);border-color:light-dark(#e6c75a,#7a6930)}
 .item .top{display:flex;justify-content:space-between;align-items:center;font-weight:700;color:var(--blue2)}
 button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transparent;min-height:48px;padding:8px 16px}
 .del{background:transparent;border-color:var(--line);color:var(--ink);font-size:16px;min-height:44px}
@@ -82,7 +83,7 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
 <body>
 <header><div>
 <h1>세금계산서 작성</h1>
-<p>왼쪽 칸을 차례대로 채우면 오른쪽 계산서가 자동으로 완성됩니다. 금액은 숫자만 넣으세요.</p>
+<p>1번부터 차례대로 채우면 세금계산서가 자동으로 완성됩니다. 금액은 숫자만 넣으세요.</p>
 </div></header>
 
 <main>
@@ -96,20 +97,21 @@ button{font:inherit;cursor:pointer;border-radius:12px;border:2px solid transpare
   </section>
 
   <section class="box">
-    <h2><b>1</b>작성 날짜</h2>
-    <input type="date" id="date" aria-label="작성 날짜">
-  </section>
-
-  <section class="box">
-    <h2><b>2</b>받는 회사 (공급받는자)</h2>
+    <h2><b>1</b>받는 회사 (공급받는자)</h2>
     <div id="toF"></div>
   </section>
 
   <section class="box">
-    <h2><b>3</b>품목</h2>
+    <h2><b>2</b>품목</h2>
     <div id="items"></div>
     <button class="add" id="bAdd" type="button">+ 품목 추가하기</button>
-    <p class="hint">한 장에 품목은 최대 4개까지 들어갑니다.</p>
+    <p class="hint">품목은 최대 10개까지 넣을 수 있어요. 5개부터는 계산서 칸이 그만큼 늘어나요.</p>
+  </section>
+
+  <section class="box">
+    <h2><b>3</b>작성 날짜</h2>
+    <input type="date" id="date" aria-label="작성 날짜">
+    <p class="hint">오늘 날짜가 미리 들어가 있어요. 다른 날이면 눌러서 바꾸세요.</p>
   </section>
 
   <section class="box">
@@ -248,7 +250,7 @@ function drawItems(){
         <div><label for="it${i}_tax">세액 (자동)</label><input id="it${i}_tax" readonly tabindex="-1" value="${won(num(it.tax))}"></div>
       </div>
     </div>`).join('');
-  $('bAdd').style.display = st.items.length >= 4 ? 'none' : '';
+  $('bAdd').style.display = st.items.length >= 10 ? 'none' : '';
 }
 $('items').addEventListener('input', e => {
   const f = e.target.dataset.f; if (!f) return;
@@ -271,7 +273,7 @@ $('items').addEventListener('click', e => {
   st.items.splice(+d, 1); save(); drawItems(); render();
 });
 $('bAdd').addEventListener('click', () => {
-  if (st.items.length >= 4) return;
+  if (st.items.length >= 10) return;
   st.items.push({}); save(); drawItems(); render();
   $(`it${st.items.length-1}_name`).focus();
 });
@@ -314,7 +316,7 @@ function render(){
     <tr><td>년</td><td>월</td><td>일</td><td class="dg">공란수</td>${SUP_U.map(u=>`<td class="dg">${u}</td>`).join('')}${TAX_U.map((u,i)=>`<td class="dg${i?'':' thick'}">${u}</td>`).join('')}</tr>
     <tr><td class="v">${esc(y||'')}</td><td class="v">${esc(m?+m:'')}</td><td class="v">${esc(d?+d:'')}</td><td class="dv">${blank}</td>${sd.map(c=>`<td class="dv">${c}</td>`).join('')}${td.map((c,i)=>`<td class="dv${i?'':' thick'}">${c}</td>`).join('')}<td></td></tr>`;
 
-  const rows = Array.from({length:4}, (_,i) => items[i] || null);
+  const rows = Array.from({length:Math.max(4, items.length)}, (_,i) => items[i] || null);
   $('rows').innerHTML = `<colgroup><col style="width:30px"><col style="width:30px"><col style="width:214px"><col style="width:80px"><col style="width:60px"><col style="width:92px"><col style="width:120px"><col style="width:100px"><col></colgroup>
     <tr><td>월</td><td>일</td><td>품 목</td><td>규 격</td><td>수 량</td><td>단 가</td><td>공 급 가 액</td><td>세 액</td><td>비 고</td></tr>
     ${rows.map(it => it ? `<tr><td class="v">${esc(m?+m:'')}</td><td class="v">${esc(d?+d:'')}</td><td class="v l">${esc(it.name)}</td><td class="v">${esc(it.spec)}</td><td class="v r">${won(num(it.qty))}</td><td class="v r">${won(num(it.price))}</td><td class="v r">${won(num(it.supply))}</td><td class="v r">${won(num(it.tax))}</td><td></td></tr>`
@@ -414,8 +416,8 @@ $('bPdf').addEventListener('click', async () => {
     const c = await shot();
     const {jsPDF} = window.jspdf;
     const pdf = new jsPDF({orientation:'landscape', unit:'mm', format:'a4'});
-    const W = 297, H = 210, m = 12, w = W - m*2, h = w * c.height / c.width;
-    pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', m, Math.max(m, (H - h)/2), w, h);
+    const W = 297, H = 210, m = 10, k = Math.min((W - m*2) / c.width, (H - m*2) / c.height), w = c.width * k, h = c.height * k;
+    pdf.addImage(c.toDataURL('image/jpeg', 0.95), 'JPEG', (W - w)/2, (H - h)/2, w, h);
     await deliver(pdf.output('blob'), 'pdf', null);
   }catch(e){ toast('PDF를 만들지 못했어요. 다시 눌러 주세요.'); }
   busy(b, false);
