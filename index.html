@@ -201,13 +201,6 @@ input.err{border-color:#d62828;box-shadow:0 0 0 2px #d62828}
       <summary>우리 회사 정보<span class="tg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg></span></summary>
       <p class="hint">전용 설정 링크로 열면 회사 정보가 미리 채워져요. 바뀐 내용이 있을 때만 고치세요. 고친 내용은 이 기기에 기억됩니다.</p>
       <div id="myF"></div>
-      <div class="cert">
-        <label for="certPick">사업자등록증 (이메일로 보낼 사진)</label>
-        <div id="certBox" class="certbox"><span class="hint">아직 등록된 사진이 없어요.</span></div>
-        <div class="two"><button type="button" id="certPick" class="sec">사진 고르기</button><button type="button" id="certDel" class="sec">지우기</button></div>
-        <input type="file" id="certFile" accept="image/*,application/pdf" hidden>
-        <p class="hint">한 번 고르면 이 휴대폰에만 저장돼요. 인터넷에는 올라가지 않아요.</p>
-      </div>
     </details>
   </section>
 
@@ -267,7 +260,7 @@ input.err{border-color:#d62828;box-shadow:0 0 0 2px #d62828}
       </div>
       <button id="bNew" type="button">새 계산서 쓰기 (받는 회사·품목 지우기)</button>
     </div>
-    <p class="hint"><b>사업자등록증만 이메일로 보내기</b>를 누르면 사진 속 이메일 주소를 읽어서 받는 사람에 넣고, 네이버 메일 앱을 열어 줘요.</p>
+    <p class="hint"><b>사업자등록증만 이메일로 보내기</b>를 누르고 사업자등록증 사진을 고르면, 사진 속 이메일 주소를 읽어서 복사하고 <b>네이버 앱</b>을 열어 줘요. 사진은 휴대폰에 따로 저장하지 않아요.</p>
     <p class="hint">휴대폰에서는 <b>그림으로 저장</b>을 누른 뒤 나오는 창에서 <b>휴대폰에 저장하기</b>(사진첩)나 <b>카카오톡으로 바로 보내기</b>를 누르세요. 저장한 그림은 카카오톡 대화방의 <b>＋ → 앨범</b>에서 고를 수 있어요.</p>
   </section>
 </div>
@@ -288,16 +281,17 @@ input.err{border-color:#d62828;box-shadow:0 0 0 2px #d62828}
   <button id="mClose" type="button">닫기</button>
 </div></div>
 <div id="mail" role="dialog" aria-modal="true" aria-labelledby="mlT"><div>
-  <p id="mlT"><b>이메일 보낼 준비가 됐어요</b></p>
+  <p id="mlT"><b>사진에서 이메일 주소 찾기</b></p>
   <div id="mlFiles" class="mlfiles"></div>
-  <button id="mlCert" type="button" class="sec mlcert">사업자등록증 사진 바꾸기</button>
+  <button id="mlCert" type="button" class="sec mlcert">다른 사진 고르기</button>
   <div id="mlTo" class="mlto"></div>
   <ol id="mlSteps" class="mlsteps">
   </ol>
-  <p id="mlNo" class="mlno"></p>
-  <button id="mlGo" type="button">네이버 메일로 보내기</button>
+  <p id="mlNo" class="mlno" hidden></p>
+  <button id="mlGo" type="button">네이버 앱으로 보내기</button>
   <button id="mlClose" type="button">닫기</button>
 </div></div>
+<input type="file" id="certFile" accept="image/*" hidden>
 <div id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -670,57 +664,9 @@ if (/KAKAOTALK/i.test(navigator.userAgent)){
   let tried = false; try{ tried = sessionStorage.getItem('ti_ext') === '1'; sessionStorage.setItem('ti_ext', '1'); }catch(e){}
   if (!tried && location.protocol === 'https:') setTimeout(() => { location.href = ext; }, 300);
 }
-// ===== 사업자등록증 (이 기기에만 저장: IndexedDB) =====
-const idb = (() => {
-  let pr = null;
-  const open = () => pr || (pr = new Promise((res, rej) => {
-    const r = indexedDB.open('ti', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('f');
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-  }));
-  const run = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const tx = db.transaction('f', mode); const q = fn(tx.objectStore('f')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); };
-  return {
-    get: k => run('readonly', o => o.get(k)).catch(() => null),
-    set: (k, v) => run('readwrite', o => o.put(v, k)),
-    del: k => run('readwrite', o => o.delete(k)).catch(() => {}),
-  };
-})();
-let cert = null;
-let certUrl = '';
-function drawCert(){
-  const box = $('certBox');
-  if (certUrl){ URL.revokeObjectURL(certUrl); certUrl = ''; }
-  if (!cert){ box.innerHTML = '<span class="hint">아직 등록된 사진이 없어요.</span>'; $('certDel').disabled = true; $('certPick').textContent = '사진 고르기'; return; }
-  $('certDel').disabled = false; $('certPick').textContent = '사진 바꾸기';
-  if (cert.type.startsWith('image/')){ certUrl = URL.createObjectURL(cert.blob); box.innerHTML = ''; const im = document.createElement('img'); im.src = certUrl; im.alt = '등록된 사업자등록증'; box.appendChild(im); }
-  else { box.textContent = 'PDF 파일이 등록되어 있어요'; }
-}
-async function prepCert(file){
-  if (!file.type.startsWith('image/')) return {blob: file, type: file.type || 'application/pdf', ext: 'pdf'};
-  try{
-    const bmp = await createImageBitmap(file);
-    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
-    if (blob) return {blob, type: 'image/jpeg', ext: 'jpg'};
-  }catch(e){}
-  return {blob: file, type: file.type, ext: (file.name.split('.').pop() || 'jpg')};
-}
-idb.get('cert').then(v => { cert = v || null; drawCert(); });
-let certThen = null;
-$('certPick').addEventListener('click', () => $('certFile').click());
-$('certFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  const c = await prepCert(f);
-  cert = c; drawCert();
-  try{ await idb.set('cert', c); toast('사업자등록증을 저장했어요'); }catch(x){ toast('이 화면에서는 사진을 기억할 수 없어요. 이번만 쓸 수 있어요.'); }
-  if (certThen){ const fn = certThen; certThen = null; fn(); }
-  scanCert(true);
-});
-$('certDel').addEventListener('click', async () => { cert = null; drawCert(); await idb.del('cert'); toast('사업자등록증 사진을 지웠어요'); });
-
-// ===== 이메일로 보내기 (네이버 메일 앱 등) =====
+// ===== 사업자등록증 사진에서 이메일 찾아 네이버 앱으로 보내기 (사진은 저장하지 않음) =====
+try{ indexedDB.deleteDatabase('ti'); }catch(e){} // 예전에 휴대폰에 저장했던 사진 지우기
+let pic = null; // {file, url, emails}
 let mail = null;
 // 자주 보내는 이메일 (이 기기에만 저장)
 let mails = store.get('ti_mails', []);
@@ -734,82 +680,86 @@ async function copyText(t){
   const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
   let ok = false; try{ ok = document.execCommand('copy'); }catch(x){} ta.remove(); return ok;
 }
-function certFile(){ return new File([cert.blob], `사업자등록증_${(me.name || '').replace(/[\\/:*?"<>|]/g,'') || '회사'}_${stamp()}.${cert.ext || 'jpg'}`, {type: cert.type}); }
-// 사진 속 글자를 읽어서 이메일 주소 찾기 (휴대폰 안에서 처리, 처음 한 번 읽기 도구를 내려받음)
+// 사진 속 글자 읽기 (휴대폰 안에서 처리, 처음 한 번 읽기 도구를 내려받음)
 let ocrLib = null;
 const loadOcr = () => ocrLib || (ocrLib = new Promise((res, rej) => {
   const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
   sc.onload = () => res(window.Tesseract); sc.onerror = () => { ocrLib = null; rej(new Error('ocr')); }; document.head.appendChild(sc);
 }));
-const pickMails = t => [...new Set((t.replace(/\s*@\s*/g, '@').replace(/\s*\.\s*(com|net|kr|co)\b/gi, '.$1').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g) || []).map(e => e.toLowerCase().replace(/[.,]+$/, '')))];
-let scanning = null;
-async function scanCert(changed){
-  if (!cert || !cert.type.startsWith('image/')) return;
-  const c = cert; c.emails = null;
-  if ($('mail').classList.contains('on')) drawTo();
-  scanning = c; toast('사진에서 이메일 주소를 찾는 중이에요…');
-  let found = [];
-  try{ const T = await loadOcr(); const r = await T.recognize(c.blob, 'eng'); found = pickMails(r.data.text || ''); }
-  catch(e){ if (scanning === c) toast('사진 속 글자를 읽지 못했어요. 주소를 직접 넣어 주세요'); }
-  if (scanning !== c) return;
-  scanning = null; c.emails = found; idb.set('cert', c).catch(() => {});
-  if (found.length){
-    toast('사진에서 이메일 주소를 찾았어요: ' + found[0]);
-    if (mail && (changed || !mail.to || !mail.withInvoice)){ if (mail.to && mail.to !== found[0]) mail.prev = mail.to; mail.to = found[0]; copyText(found[0]); }
-  } else toast('사진에서 이메일 주소를 찾지 못했어요');
+// 자주 쓰는 메일 주소 뒷부분: 조금 잘못 읽어도 바로잡음
+const DOMAINS = ['daum.net','hanmail.net','naver.com','gmail.com','nate.com','kakao.com','hotmail.com','korea.kr','yahoo.co.kr','empas.com','dreamwiz.com','paran.com','chol.com','hanmir.com'];
+const lev = (a, b) => { const d = Array.from({length: a.length + 1}, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1)); return d[a.length][b.length]; };
+function fixMail(e){
+  let [id, dom] = e.split('@'); if (!id || !dom) return null;
+  dom = dom.replace(/,/g, '.').replace(/\.+/g, '.').replace(/^\.|\.$/g, '');
+  const best = DOMAINS.map(x => [x, lev(dom, x)]).sort((a, b) => a[1] - b[1])[0];
+  let known = false;
+  if (best[1] <= Math.max(1, Math.floor(best[0].length / 4))){ dom = best[0]; known = true; }
+  id = id.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, '');
+  if (id.length < 2 || !/\.[a-z]{2,}$/.test(dom)) return null;
+  return {e: id + '@' + dom, known};
+}
+function pickMails(t){
+  t = t.toLowerCase().replace(/\s*[@©®]\s*/g, '@').replace(/\s*[.,]\s*(com|net|kr|co|org)\b/g, '.$1');
+  return (t.match(/[a-z0-9._%+-]+@[a-z0-9-]+([.,][a-z0-9-]+)*[.,][a-z]{2,}/g) || []).map(fixMail).filter(Boolean);
+}
+// 글자를 잘 읽도록 사진을 크게, 흑백으로 바꿈
+async function prepOcr(file){
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(3, Math.max(1, 3000 / Math.max(bmp.width, bmp.height)));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.filter = 'grayscale(1) contrast(1.6)'; g.drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
+}
+async function scanPic(p){
+  p.emails = null; if ($('mail').classList.contains('on')) drawTo();
+  toast('사진에서 이메일 주소를 찾는 중이에요…');
+  const score = new Map();
+  try{
+    const T = await loadOcr(); const img = await prepOcr(p.file);
+    const w = await T.createWorker('eng');
+    const add = (list, pts) => list.forEach(x => score.set(x.e, (score.get(x.e) || 0) + pts + (x.known ? 2 : 0)));
+    add(pickMails((await w.recognize(img)).data.text || ''), 1);
+    await w.setParameters({tessedit_char_whitelist: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@._-'});
+    add(pickMails((await w.recognize(img)).data.text || ''), 1);
+    await w.terminate();
+  }catch(e){ if (pic === p) toast('사진 속 글자를 읽지 못했어요. 주소를 직접 넣어 주세요'); }
+  if (pic !== p) return;
+  p.emails = [...score.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  if (p.emails.length){
+    if (mail){ if (mail.to && mail.to !== p.emails[0]) mail.prev = mail.to; mail.to = p.emails[0]; copyText(p.emails[0]); }
+    toast('사진에서 찾은 주소: ' + p.emails[0] + ' (틀리면 고쳐 주세요)');
+  } else toast('사진에서 이메일 주소를 찾지 못했어요. 직접 넣어 주세요');
   if ($('mail').classList.contains('on')) drawTo();
 }
-function openMail(files, withInvoice){
-  const total = st.items.reduce((a,it) => a + num(it.supply) + num(it.tax), 0);
-  const what = withInvoice ? (files.length > 1 ? '세금계산서와 사업자등록증을' : '세금계산서를') : '사업자등록증을';
-  const subject = withInvoice ? `[${me.name || ''}] 세금계산서 (${st.date})` : `[${me.name || ''}] 사업자등록증`;
-  const body = `안녕하세요. ${me.name || ''}입니다.\n${withInvoice ? st.date + ' ' : ''}${what} 보내드립니다.${withInvoice ? '\n합계금액: ' + won(total) + '원' : ''}\n감사합니다.`;
-  const top = window.top === window.self;
-  let canShare = false; try{ canShare = top && !!navigator.canShare && navigator.canShare({files}); }catch(e){}
-  const touch = matchMedia('(pointer:coarse)').matches;
-  const prevTo = mail && $('mail').classList.contains('on') ? mail.to : '';
-  (mail?.urls || []).forEach(u => URL.revokeObjectURL(u));
-  mail = {files, subject, body, withInvoice, urls: [], to: prevTo || (withInvoice ? (st.to.email || '').trim() || (cert?.emails || [])[0] : (cert?.emails || [])[0] || (st.to.email || '').trim()) || ''};
-  // 첨부 미리보기
+function openMail(){
+  mail = {to: (st.to.email || '').trim()};
   $('mlFiles').innerHTML = '';
-  for (const f of files){
-    const fig = document.createElement('figure');
-    if (f.type.startsWith('image/')){ const im = document.createElement('img'); const u = URL.createObjectURL(f); mail.urls.push(u); im.src = u; im.alt = ''; fig.appendChild(im); }
-    const cap = document.createElement('div'); cap.textContent = f.name; fig.appendChild(cap);
-    $('mlFiles').appendChild(fig);
-  }
+  if (pic){ const fig = document.createElement('figure'); const im = document.createElement('img'); im.src = pic.url; im.alt = '고른 사업자등록증'; const cap = document.createElement('div'); cap.textContent = '고른 사진'; fig.append(im, cap); $('mlFiles').appendChild(fig); }
   drawTo();
-  $('mlCert').textContent = cert ? '사업자등록증 사진 바꾸기' : '사업자등록증 사진 넣기';
-  const ok = top && (isAndroid || canShare || !touch); // 안드로이드: 네이버 메일 앱 열기, 아이폰: 보내기 창, 컴퓨터: 내려받기+메일
-  mail.how = !top ? '' : isAndroid ? 'app' : canShare ? 'share' : !touch ? 'pc' : '';
-  $('mlGo').style.display = ok ? '' : 'none';
-  $('mlSteps').style.display = ok ? '' : 'none';
-  $('mlSteps').innerHTML = STEPS[mail.how] || '';
-  $('mlNo').textContent = ok ? '' : (top && !touch ? '컴퓨터에서는 파일을 내려받은 뒤 메일에 직접 첨부해 주세요.' : '이 화면에서는 파일 첨부가 안 돼요. 크롬(인터넷 앱)에서 열어 주세요.');
-  $('mlNo').style.display = ok ? 'none' : '';
-  $('mail').classList.add('on'); (ok ? $('mlGo') : $('mlClose')).focus();
-  if (cert && cert.emails === undefined) scanCert();
+  $('mlSteps').innerHTML = STEPS;
+  $('mail').classList.add('on'); $('mlGo').focus();
 }
 // 받는 사람 칸 + 고를 수 있는 주소들
 function drawTo(){
   const box = $('mlTo'); box.innerHTML = '';
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const row = (...kids) => { const r = el('div', 'mlrow'); r.append(...kids); box.appendChild(r); return r; };
-  const copyBtn = get => { const b = el('button', 'cp', '주소 복사'); b.type = 'button';
-    b.addEventListener('click', async () => { const t = get(); if (!t){ toast('이메일 주소를 먼저 넣어 주세요'); inp.focus(); return; } toast(await copyText(t) ? '“' + t + '” 복사했어요' : '복사가 안 돼요. 주소를 길게 눌러 복사하세요'); }); return b; };
   const setTo = async v => { mail.to = v; drawTo(); if (await copyText(v)) toast('“' + v + '” 복사했어요'); };
-  box.appendChild(el('small', '', '받는 사람'));
+  box.appendChild(el('small', '', '받는 사람 (틀리면 눌러서 고치세요)'));
   const inp = el('input'); inp.type = 'email'; inp.inputMode = 'email'; inp.placeholder = '예) abc@naver.com'; inp.autocomplete = 'off'; inp.value = mail.to; inp.setAttribute('aria-label', '받는 사람 이메일');
   inp.addEventListener('input', () => { mail.to = inp.value.replace(/\s/g, ''); });
-  row(inp, copyBtn(() => mail.to.trim()));
-  // 고를 수 있는 주소: 받는 회사 이메일 → 사진에서 찾은 주소 → 저장된 주소
+  const cp = el('button', 'cp', '주소 복사'); cp.type = 'button';
+  cp.addEventListener('click', async () => { const t = mail.to.trim(); if (!t){ toast('이메일 주소를 먼저 넣어 주세요'); inp.focus(); return; } toast(await copyText(t) ? '“' + t + '” 복사했어요' : '복사가 안 돼요. 주소를 길게 눌러 복사하세요'); });
+  row(inp, cp);
   const seen = new Set([mail.to.trim()]), list = [];
   const push = (e, note, saved) => { e = (e || '').trim(); if (e && !seen.has(e)){ seen.add(e); list.push({e, note, saved}); } };
-  push(st.to.email, '받는 회사 이메일'); push(st.to.email2, '받는 회사 이메일 2');
-  (cert?.emails || []).forEach(e => push(e, '사진에서 찾은 주소'));
+  (pic?.emails || []).forEach((e, i) => push(e, i ? '사진에서 찾은 다른 주소' : '사진에서 찾은 주소'));
   push(mail.prev, '먼저 넣었던 주소');
+  push(st.to.email, '받는 회사 이메일'); push(st.to.email2, '받는 회사 이메일 2');
   mails.forEach(x => push(x.e, x.n ? '저장된 주소 · ' + x.n : '저장된 주소', x));
-  if (cert && cert.emails === null) box.appendChild(el('small', '', '사진에서 이메일 주소를 찾는 중이에요…'));
+  if (pic && pic.emails === null) box.appendChild(el('small', '', '사진에서 이메일 주소를 찾는 중이에요…'));
   if (list.length) box.appendChild(el('small', '', '다른 주소 (누르면 받는 사람에 들어가고 복사돼요)'));
   list.forEach(x => {
     const b = el('button', 'pick'); b.type = 'button'; b.append(el('em', '', x.note), document.createTextNode(x.e));
@@ -820,49 +770,35 @@ function drawTo(){
     else { side = el('button', 'use', '고르기'); side.addEventListener('click', () => setTo(x.e)); }
     side.type = 'button'; row(b, side);
   });
-  const myMail = (me.email || '').trim();
-  if (myMail){ box.appendChild(el('small', '', '우리 회사 이메일')); const v = el('span', 'val', myMail); row(v, copyBtn(() => myMail)); }
 }
 const isAndroid = /Android/i.test(navigator.userAgent);
-const STEPS = {
-  app: '<li>아래 <b>네이버 메일로 보내기</b>를 누르면 사업자등록증 사진이 휴대폰에 저장되고, <b>네이버 메일 앱</b>이 받는 사람이 채워진 채로 열려요.</li><li>네이버 메일에서 <b>첨부(클립 모양) → 사진</b>을 눌러 방금 저장된 사업자등록증을 고르고 보내세요.</li>',
-  share: '<li>아래 <b>네이버 메일로 보내기</b>를 누르고, 나오는 창에서 <b>네이버 메일</b>을 고르세요. 사진이 자동으로 첨부돼요.</li><li>네이버 메일의 <b>받는사람</b> 칸을 길게 눌러 <b>붙여넣기</b>하세요. 주소는 이미 복사돼 있어요.</li>',
-  pc: '<li>아래 버튼을 누르면 사진이 내려받아지고 메일 쓰기 창이 열려요.</li><li>내려받은 사진을 메일에 첨부해 보내세요.</li>',
-};
-const saveFiles = files => { for (const f of files){ const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); } };
-$('mlGo').addEventListener('click', async () => {
+const STEPS = '<li>아래 <b>네이버 앱으로 보내기</b>를 누르면 받는 사람 주소가 복사되고 <b>네이버 앱</b>의 메일이 열려요.</li><li><b>메일쓰기</b>를 누르고 <b>받는사람</b> 칸을 길게 눌러 <b>붙여넣기</b>하세요.</li><li><b>첨부(클립 모양) → 사진</b>에서 보낼 사진을 고르고 보내세요.</li>';
+const NAVER_MAIL = 'https://m.mail.naver.com/';
+$('mlGo').addEventListener('click', () => {
   if (!mail) return;
   const t = mail.to.trim();
-  if (t){ rememberMail(t); copyText(t); }
-  const q = `subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
-  const addr = encodeURIComponent(t).replace(/%40/g, '@');
-  if (mail.how === 'app'){ // 사진을 휴대폰에 저장하고 네이버 메일 앱의 메일 쓰기 화면을 엶
-    saveFiles(mail.files);
-    toast('사진을 저장했어요. 네이버 메일에서 첨부(클립) → 사진에서 골라 주세요');
-    setTimeout(() => { location.href = `intent:${addr}?${q}#Intent;action=android.intent.action.SENDTO;scheme=mailto;package=com.nhn.android.mail;end`; }, 700);
-    return;
-  }
-  if (mail.how === 'pc'){ saveFiles(mail.files); const a = document.createElement('a'); a.href = `mailto:${addr}?${q}`; a.click(); return; }
-  try{
-    await navigator.share({files: mail.files});
-    $('mail').classList.remove('on');
-  }catch(e){ if (e?.name !== 'AbortError') toast('보내기 창을 열 수 없어요. 다시 눌러 주세요'); }
+  if (!t){ toast('받는 사람 이메일을 먼저 넣어 주세요'); $('mlTo').querySelector('input')?.focus(); return; }
+  rememberMail(t); copyText(t);
+  toast('“' + t + '” 복사했어요. 네이버 앱을 열게요');
+  const q = 'inappbrowser?url=' + encodeURIComponent(NAVER_MAIL) + '&target=new&version=6';
+  setTimeout(() => {
+    location.href = isAndroid
+      ? `intent://${q}#Intent;scheme=naversearchapp;package=com.nhn.android.search;end`
+      : `naversearchapp://${q}`;
+  }, 400);
 });
-$('mlCert').addEventListener('click', () => {
-  if (!mail) return;
-  const inv = mail.files.filter(f => f.type === 'image/png' && f.name.startsWith('세금계산서'));
-  certThen = () => openMail([...inv, certFile()], mail.withInvoice);
-  $('certFile').click();
-});
+$('mlCert').addEventListener('click', () => $('certFile').click());
 $('mlClose').addEventListener('click', () => $('mail').classList.remove('on'));
 $('mail').addEventListener('click', e => { if (e.target.id === 'mail') $('mail').classList.remove('on'); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') $('mail').classList.remove('on'); });
-
-$('bCert').addEventListener('click', () => {
-  const go = () => openMail([certFile()], false);
-  if (!cert){ toast('사업자등록증 사진을 골라 주세요'); certThen = go; $('certFile').click(); return; }
-  go();
+$('certFile').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (pic) URL.revokeObjectURL(pic.url);
+  pic = {file: f, url: URL.createObjectURL(f), emails: undefined};
+  openMail();
+  if (f.type.startsWith('image/')) scanPic(pic); else toast('사진 파일을 골라 주세요');
 });
+$('bCert').addEventListener('click', () => { toast('사업자등록증 사진을 골라 주세요'); $('certFile').click(); });
 
 // ===== 마이크 (말로 입력) =====
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
