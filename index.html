@@ -297,6 +297,7 @@ button.sec{background:var(--b5);border-color:var(--blue);color:var(--blue2);font
   </ol>
   <p id="mlNo" class="mlno"></p>
   <button id="mlGo" type="button">네이버 메일로 보내기</button>
+  <p id="mlHelp" class="hint">네이버 메일에 파일이 안 붙으면 아래 버튼으로 휴대폰에 저장한 뒤, 네이버 메일의 <b>첨부(클립 모양)</b>에서 골라 주세요.</p>
   <button id="mlDown" type="button">파일 내려받고 메일 쓰기</button>
   <button id="mlClose" type="button">닫기</button>
 </div></div>
@@ -771,7 +772,9 @@ function openMail(files, withInvoice){
   $('mlCert').textContent = cert ? '사업자등록증 사진 바꾸기' : '사업자등록증 사진 넣기';
   $('mlGo').style.display = canShare ? '' : 'none';
   $('mlSteps').style.display = canShare ? '' : 'none';
-  $('mlDown').style.display = !canShare && top && !touch ? '' : 'none';
+  $('mlDown').style.display = top ? '' : 'none';
+  $('mlDown').textContent = touch ? '첨부가 안 되면: 휴대폰에 파일 저장하기' : '파일 내려받고 메일 쓰기';
+  $('mlHelp').style.display = canShare && touch ? '' : 'none';
   $('mlNo').textContent = canShare ? '' : (top && !touch ? '컴퓨터에서는 파일을 내려받은 뒤 메일에 직접 첨부해 주세요.' : '이 화면에서는 파일 첨부가 안 돼요. 크롬(인터넷 앱)에서 열어 주세요.');
   $('mlNo').style.display = canShare ? 'none' : '';
   $('mail').classList.add('on'); (canShare ? $('mlGo') : $('mlClose')).focus();
@@ -813,15 +816,17 @@ function drawTo(){
 $('mlGo').addEventListener('click', async () => {
   if (!mail) return;
   const t = mail.to.trim();
-  if (t){ rememberMail(t); await copyText(t); }
+  if (t){ rememberMail(t); copyText(t); } // 기다리지 않고 바로 보내기 창을 열어야 첨부가 잘 됨
   try{
-    await navigator.share({files: mail.files, title: mail.subject, text: mail.body});
+    // 글(text)을 같이 넘기면 메일 앱이 파일을 빼고 글만 받는 경우가 있어서 파일만 넘김
+    await navigator.share({files: mail.files});
     $('mail').classList.remove('on');
   }catch(e){ if (e?.name !== 'AbortError') toast('보내기 창을 열 수 없어요. 다시 눌러 주세요'); }
 });
 $('mlDown').addEventListener('click', () => {
   if (!mail) return;
   for (const f of mail.files){ const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+  if (matchMedia('(pointer:coarse)').matches){ toast('휴대폰에 저장했어요. 네이버 메일의 첨부(클립) → 사진 또는 파일에서 고르세요'); return; }
   const a = document.createElement('a');
   a.href = `mailto:${encodeURIComponent(mail.to.trim())}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
   a.click();
