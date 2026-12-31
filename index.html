@@ -157,7 +157,9 @@ button.sec{background:var(--b5);border-color:var(--blue);color:var(--blue2);font
 #mlGo:hover{background:var(--blueH)}
 #mlDown{background:var(--b5);border-color:var(--blue);color:var(--blue2);width:100%;font-size:18px;font-weight:700;min-height:56px;margin-bottom:10px}
 #mlClose{background:var(--card);border-color:light-dark(#58616a,#b1b8be);color:var(--ink);width:100%;font-size:18px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#141a26;color:#fff;padding:14px 22px;border-radius:12px;font-size:19px;display:none;z-index:10;max-width:90vw;text-align:center}
+input.err{border-color:#d62828;box-shadow:0 0 0 2px #d62828}
+.errmsg{color:#bd2c0f;font-weight:700;margin:6px 0 0;font-size:16px}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#141a26;color:#fff;padding:14px 22px;border-radius:12px;font-size:19px;display:none;z-index:10;max-width:90vw;text-align:center}
 #toast.on{display:block}
 @media(prefers-reduced-motion:no-preference){button{transition:background-color .15s,filter .15s}}
 #bPdf:hover,#mSave:hover,#kOpen:hover,.seg button[aria-pressed=true]:hover{background:var(--blueH)}
@@ -608,9 +610,22 @@ function downloadNow(){
   toast(matchMedia('(pointer:coarse)').matches ? '휴대폰의 ‘다운로드’에 저장했어요. 갤러리(사진)에서도 볼 수 있어요.' : '저장되었어요: ' + cur.name);
 }
 function busy(b, on, txt){ b.disabled = on; if (on){ b.dataset.t = b.innerHTML; b.textContent = txt; } else if (b.dataset.t) b.innerHTML = b.dataset.t; }
+// 빠진 칸 알려 주기: 키보드를 띄우지 않고 그 칸으로 스크롤해서 빨간 테두리와 안내 글을 보여 줌
+function need(id, msg){
+  const el = $(id); if (!el) return;
+  document.querySelectorAll('.errmsg').forEach(x => x.remove());
+  document.querySelectorAll('.err').forEach(x => x.classList.remove('err'));
+  if (document.activeElement) document.activeElement.blur();
+  el.classList.add('err');
+  const m = document.createElement('p'); m.className = 'errmsg'; m.setAttribute('role', 'alert'); m.textContent = msg;
+  (el.closest('.fw') || el).after(m);
+  el.addEventListener('input', () => { el.classList.remove('err'); m.remove(); }, {once: true});
+  el.scrollIntoView({behavior: 'smooth', block: 'center'});
+  toast(msg);
+}
 function check(){
-  if (!st.to.name){ toast('받는 회사 상호를 먼저 입력해 주세요'); $('to_name').focus(); return false; }
-  if (!st.items.some(it => num(it.supply))){ toast('품목과 금액을 입력해 주세요'); $('it0_name')?.focus(); return false; }
+  if (!st.to.name){ need('to_name', '받는 회사 상호를 먼저 입력해 주세요'); return false; }
+  if (!st.items.some(it => num(it.supply))){ need(num(st.items[0].qty) || num(st.items[0].price) ? 'it0_supply' : 'it0_price', '품목 금액(단가 또는 공급가액)을 입력해 주세요'); return false; }
   return true;
 }
 $('bImg').addEventListener('click', async () => {
