@@ -130,9 +130,9 @@ section.box{padding:14px 10px;border-radius:12px}
 .certbox .hint{margin:0}
 button.sec{background:var(--b5);border-color:var(--blue);color:var(--blue2);font-weight:700;font-size:16px;min-height:48px}
 .mailgrp{display:grid;gap:10px}
-.mailbtn{background:var(--card);border-color:var(--blue);color:var(--blue2);font-weight:700;font-size:18px;min-height:60px;display:flex;align-items:center;justify-content:center;gap:10px;line-height:1.3}
+.mailbtn{background:#228738;border-color:#228738;color:#fff;font-weight:700;font-size:18px;min-height:60px;display:flex;align-items:center;justify-content:center;gap:10px;line-height:1.3}
 .mailbtn svg{width:26px;height:26px;flex:none}
-.mailbtn:hover{background:var(--b5)}
+.mailbtn:hover{background:#267337}
 #mail{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 #mail.on{display:flex}
 #mail>div{background:var(--card);border-radius:16px;padding:18px;max-width:520px;width:100%;max-height:92vh;overflow:auto}
@@ -140,11 +140,17 @@ button.sec{background:var(--b5);border-color:var(--blue);color:var(--blue2);font
 .mlfiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:12px}
 .mlfiles figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;font-size:14px;color:var(--mute)}
 .mlfiles img{width:100%;height:110px;object-fit:contain;display:block;margin-bottom:4px;background:#fff}
+.mlcert{width:100%;margin:0 0 12px}
 .mlto{display:grid;gap:8px;margin-bottom:10px}
 .mlto div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--b5);border-radius:8px;padding:8px 10px}
 .mlto b{font-size:17px;overflow-wrap:anywhere}
 .mlto small{display:block;color:var(--mute);font-size:14px}
 .mlto button{background:var(--blue);color:#fff;font-weight:700;min-height:44px;font-size:16px}
+.mlto input{min-height:44px}
+#mail .mlbook p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:6px 0 0}
+.mlto .mlbook button{background:var(--card);border:1px solid var(--blue);color:var(--blue2);overflow-wrap:anywhere}
+.mlto .mlbook .pick{text-align:left}
+.mlto .mlbook .del{border-color:var(--field);color:var(--ink);font-weight:500}
 .mlsteps{margin:0 0 12px;padding-left:22px;font-size:16px}.mlsteps li{margin:4px 0}
 .mlno{color:#bd2c0f;font-weight:700}
 #mlGo{background:var(--blue);color:#fff;width:100%;font-size:21px;font-weight:900;min-height:64px;margin-bottom:10px}
@@ -284,10 +290,11 @@ button.sec{background:var(--b5);border-color:var(--blue);color:var(--blue2);font
 <div id="mail" role="dialog" aria-modal="true" aria-labelledby="mlT"><div>
   <p id="mlT"><b>이메일 보낼 준비가 됐어요</b></p>
   <div id="mlFiles" class="mlfiles"></div>
+  <button id="mlCert" type="button" class="sec mlcert">사업자등록증 사진 바꾸기</button>
   <div id="mlTo" class="mlto"></div>
   <ol id="mlSteps" class="mlsteps">
     <li>아래 <b>네이버 메일로 보내기</b>를 누르고, 나오는 창에서 <b>네이버 메일</b>을 고르세요. 파일이 자동으로 첨부돼요.</li>
-    <li>네이버 메일의 <b>받는사람</b> 칸을 길게 눌러 <b>붙여넣기</b>하세요. 주소는 이미 복사돼 있어요.</li>
+    <li>네이버 메일의 <b>받는사람</b> 칸을 길게 눌러 <b>붙여넣기</b>하세요. 위에 받는 사람 주소가 있으면 자동으로 복사돼요.</li>
   </ol>
   <p id="mlNo" class="mlno"></p>
   <button id="mlGo" type="button">네이버 메일로 보내기</button>
@@ -564,6 +571,7 @@ async function shot(){
   return html2canvas(inv, {scale:2, backgroundColor:'#ffffff', width:820, height:inv.offsetHeight, windowWidth:1400,
     onclone: doc => { doc.getElementById('inv').style.transform = 'none'; }});
 }
+function stamp(){ const d = new Date(), z = n => String(n).padStart(2,'0'); return z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()); }
 function fname(ext){
   const who = (st.to.name || '거래처').replace(/[\\/:*?"<>|]/g,'').trim() || '거래처';
   return `세금계산서_${who}_${(st.date||today()).replace(/-/g,'')}.${ext}`;
@@ -703,12 +711,19 @@ $('certDel').addEventListener('click', async () => { cert = null; drawCert(); aw
 
 // ===== 이메일로 보내기 (네이버 메일 앱 등) =====
 let mail = null;
+// 자주 보내는 이메일 (이 기기에만 저장)
+let mails = store.get('ti_mails', []);
+function rememberMail(e){
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return;
+  const old = mails.find(x => x.e === e), n = [st.to.email, st.to.email2].includes(e) && st.to.name || old?.n || '';
+  mails = [{n, e}, ...mails.filter(x => x.e !== e)].slice(0, 8); store.set('ti_mails', mails);
+}
 async function copyText(t){
   try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
   const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select();
   let ok = false; try{ ok = document.execCommand('copy'); }catch(x){} ta.remove(); return ok;
 }
-function certFile(){ return new File([cert.blob], `사업자등록증_${(me.name || '').replace(/[\\/:*?"<>|]/g,'') || '회사'}.${cert.ext || 'jpg'}`, {type: cert.type}); }
+function certFile(){ return new File([cert.blob], `사업자등록증_${(me.name || '').replace(/[\\/:*?"<>|]/g,'') || '회사'}_${stamp()}.${cert.ext || 'jpg'}`, {type: cert.type}); }
 function openMail(files, withInvoice){
   const tos = [st.to.email, st.to.email2].map(v => (v || '').trim()).filter(Boolean);
   const total = st.items.reduce((a,it) => a + num(it.supply) + num(it.tax), 0);
@@ -718,18 +733,49 @@ function openMail(files, withInvoice){
   const top = window.top === window.self;
   let canShare = false; try{ canShare = top && !!navigator.canShare && navigator.canShare({files}); }catch(e){}
   const touch = matchMedia('(pointer:coarse)').matches;
-  mail = {files, tos, subject, body};
+  (mail?.urls || []).forEach(u => URL.revokeObjectURL(u));
+  mail = {files, tos, subject, body, withInvoice, urls: []};
   // 첨부 미리보기
   $('mlFiles').innerHTML = '';
   for (const f of files){
     const fig = document.createElement('figure');
-    if (f.type.startsWith('image/')){ const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = ''; fig.appendChild(im); }
+    if (f.type.startsWith('image/')){ const im = document.createElement('img'); const u = URL.createObjectURL(f); mail.urls.push(u); im.src = u; im.alt = ''; fig.appendChild(im); }
     const cap = document.createElement('div'); cap.textContent = f.name; fig.appendChild(cap);
     $('mlFiles').appendChild(fig);
   }
   // 받는 사람 주소 (복사)
   $('mlTo').innerHTML = '';
-  if (!tos.length){ const d = document.createElement('div'); d.innerHTML = '<span><small>받는 사람</small><b>이메일 주소가 없어요</b></span>'; $('mlTo').appendChild(d); }
+  const addTo = (label, get, el) => {
+    const d = document.createElement('div');
+    const sp = document.createElement('span'), sm = document.createElement('small'); sm.textContent = label; sp.append(sm, el);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.textContent = '주소 복사'; btn.setAttribute('aria-label', label + ' 주소 복사');
+    btn.addEventListener('click', async () => {
+      const t = get(); if (!t){ toast('이메일 주소를 먼저 넣어 주세요'); el.focus(); return; }
+      toast(await copyText(t) ? '“' + t + '” 복사했어요' : '복사가 안 돼요. 주소를 길게 눌러 복사하세요');
+    });
+    d.append(sp, btn); $('mlTo').appendChild(d);
+  };
+  if (!tos.length){ // 받는 회사 이메일이 비어 있으면 여기서 바로 넣고 복사
+    const inp = document.createElement('input'); inp.type = 'email'; inp.placeholder = '예) abc@naver.com'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', '받는 사람 이메일');
+    inp.addEventListener('input', () => { const v = inp.value.trim(); mail.tos = v ? [v] : []; });
+    addTo('받는 사람', () => inp.value.trim(), inp);
+    const setTo = async v => { inp.value = v; mail.tos = [v]; if (await copyText(v)) toast('“' + v + '” 복사했어요'); };
+    const book = document.createElement('section'); book.className = 'mlbook'; $('mlTo').appendChild(book);
+    const drawBook = () => {
+      book.innerHTML = mails.length ? '<small>저장된 주소 (누르면 바로 복사돼요)</small>' : '';
+      mails.forEach(x => {
+        const r = document.createElement('p'), b = document.createElement('button'), del = document.createElement('button');
+        b.type = del.type = 'button'; b.className = 'pick'; del.className = 'del'; b.textContent = (x.n ? x.n + ' ' : '') + x.e;
+        del.textContent = '지우기'; del.setAttribute('aria-label', x.e + ' 지우기');
+        b.addEventListener('click', () => setTo(x.e));
+        del.addEventListener('click', () => { mails = mails.filter(y => y !== x); store.set('ti_mails', mails); if (inp.value.trim() === x.e){ inp.value = ''; mail.tos = []; } drawBook(); });
+        r.append(b, del); book.appendChild(r);
+      });
+    };
+    drawBook();
+    // 사업자등록증만 보낼 때는 가장 최근 주소를 자동으로 넣고 복사
+    if (!withInvoice && mails.length) setTo(mails[0].e);
+  }
   tos.forEach((t, i) => {
     const d = document.createElement('div');
     const sp = document.createElement('span'); sp.innerHTML = `<small>받는 사람${tos.length > 1 ? ' ' + (i + 1) : ''}</small>`;
@@ -738,6 +784,9 @@ function openMail(files, withInvoice){
     btn.addEventListener('click', async () => { toast(await copyText(t) ? '“' + t + '” 복사했어요' : '복사가 안 돼요. 주소를 길게 눌러 복사하세요'); });
     d.append(sp, btn); $('mlTo').appendChild(d);
   });
+  const myMail = (me.email || '').trim();
+  if (myMail && !tos.includes(myMail)){ const b = document.createElement('b'); b.textContent = myMail; addTo('우리 회사 이메일', () => myMail, b); }
+  $('mlCert').textContent = cert ? '사업자등록증 사진 바꾸기' : '사업자등록증 사진 넣기';
   $('mlGo').style.display = canShare ? '' : 'none';
   $('mlSteps').style.display = canShare ? '' : 'none';
   $('mlDown').style.display = !canShare && top && !touch ? '' : 'none';
@@ -747,7 +796,7 @@ function openMail(files, withInvoice){
 }
 $('mlGo').addEventListener('click', async () => {
   if (!mail) return;
-  if (mail.tos[0]) await copyText(mail.tos[0]);
+  if (mail.tos[0]){ rememberMail(mail.tos[0]); await copyText(mail.tos[0]); }
   try{
     await navigator.share({files: mail.files, title: mail.subject, text: mail.body});
     $('mail').classList.remove('on');
@@ -759,6 +808,12 @@ $('mlDown').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = `mailto:${encodeURIComponent(mail.tos.join(','))}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.body)}`;
   a.click();
+});
+$('mlCert').addEventListener('click', () => {
+  if (!mail) return;
+  const inv = mail.files.filter(f => f.type === 'image/png' && f.name.startsWith('세금계산서'));
+  certThen = () => openMail([...inv, certFile()], mail.withInvoice);
+  $('certFile').click();
 });
 $('mlClose').addEventListener('click', () => $('mail').classList.remove('on'));
 $('mail').addEventListener('click', e => { if (e.target.id === 'mail') $('mail').classList.remove('on'); });
@@ -776,7 +831,7 @@ $('bMail').addEventListener('click', async () => {
   try{
     const c = await shot();
     const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const files = [new File([blob], fname('png'), {type: 'image/png'})];
+    const files = [new File([blob], fname('png').replace('.png', '_' + stamp() + '.png'), {type: 'image/png'})];
     if (cert) files.push(certFile());
     else toast('사업자등록증이 없어서 세금계산서만 첨부해요');
     openMail(files, true);
