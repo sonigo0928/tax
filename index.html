@@ -753,23 +753,7 @@ function drawTo(){
   const cp = el('button', 'cp', '주소 복사'); cp.type = 'button';
   cp.addEventListener('click', async () => { const t = mail.to.trim(); if (!t){ toast('이메일 주소를 먼저 넣어 주세요'); inp.focus(); return; } toast(await copyText(t) ? '“' + t + '” 복사했어요' : '복사가 안 돼요. 주소를 길게 눌러 복사하세요'); });
   row(inp, cp);
-  const seen = new Set([mail.to.trim()]), list = [];
-  const push = (e, note, saved) => { e = (e || '').trim(); if (e && !seen.has(e)){ seen.add(e); list.push({e, note, saved}); } };
-  (pic?.emails || []).forEach((e, i) => push(e, i ? '사진에서 찾은 다른 주소' : '사진에서 찾은 주소'));
-  push(mail.prev, '먼저 넣었던 주소');
-  push(st.to.email, '받는 회사 이메일'); push(st.to.email2, '받는 회사 이메일 2');
-  mails.forEach(x => push(x.e, x.n ? '저장된 주소 · ' + x.n : '저장된 주소', x));
   if (pic && pic.emails === null) box.appendChild(el('small', '', '사진에서 이메일 주소를 찾는 중이에요…'));
-  if (list.length) box.appendChild(el('small', '', '다른 주소 (누르면 받는 사람에 들어가고 복사돼요)'));
-  list.forEach(x => {
-    const b = el('button', 'pick'); b.type = 'button'; b.append(el('em', '', x.note), document.createTextNode(x.e));
-    b.addEventListener('click', () => setTo(x.e));
-    let side;
-    if (x.saved){ side = el('button', 'del', '지우기'); side.setAttribute('aria-label', x.e + ' 지우기');
-      side.addEventListener('click', () => { mails = mails.filter(y => y !== x.saved); store.set('ti_mails', mails); drawTo(); }); }
-    else { side = el('button', 'use', '고르기'); side.addEventListener('click', () => setTo(x.e)); }
-    side.type = 'button'; row(b, side);
-  });
 }
 const isAndroid = /Android/i.test(navigator.userAgent);
 const STEPS = '<li>아래 <b>네이버 앱으로 보내기</b>를 누르면 받는 사람 주소가 복사되고 <b>네이버 앱</b>의 메일이 열려요.</li><li><b>메일쓰기</b>를 누르고 <b>받는사람</b> 칸을 길게 눌러 <b>붙여넣기</b>하세요.</li><li><b>첨부(클립 모양) → 사진</b>에서 보낼 사진을 고르고 보내세요.</li>';
